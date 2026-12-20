@@ -29,6 +29,28 @@ final class PresentationTest extends TestCase
         self::assertSame('item--service-links', Presentation::item('serviceLinks')->className);
     }
 
+    public function testWrapperAndItemHaveIndependentResolutionChains(): void
+    {
+        $list = Presentation::collection('serviceLinks', 'firstRow');
+        self::assertSame('service-links', $list->name);
+        self::assertSame('first-row', $list->variant);
+        self::assertSame('items--service-links--first-row', $list->className);
+        self::assertSame([
+            'items/items--service-links--first-row',
+            'items/items--service-links',
+            'items/items',
+        ], $list->candidates);
+        self::assertSame([
+            'items/item--service-links--first-row',
+            'items/item--service-links',
+            'items/item',
+        ], Presentation::item('serviceLinks', 'firstRow')->candidates);
+        self::assertSame(
+            ['items/items--service-links', 'items/items'],
+            Presentation::collection('serviceLinks')->candidates
+        );
+    }
+
     public function testNamedViewsAreStrict(): void
     {
         self::assertSame(['entries/entry--employee--card'], Presentation::entry('employee', 'card')->candidates);

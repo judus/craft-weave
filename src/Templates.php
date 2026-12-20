@@ -25,24 +25,14 @@ final class Templates
     /** @param array<string, mixed> $variables */
     public function render(Presentation $presentation, array $variables): Markup
     {
+        $variables['variant'] = $presentation->variant;
+        if ($presentation->type !== null) {
+            $variables['type'] = $presentation->type;
+        }
         $variables['name'] = $presentation->name;
         $variables['className'] = $presentation->className;
         $variables['attributes'] = ['class' => [$presentation->className]];
-        return $this->renderCandidates($presentation->candidates, $variables);
-    }
-
-    /** @param non-empty-list<Markup> $items */
-    public function collection(array $items): Markup
-    {
-        return $this->renderCandidates(['items/items'], ['items' => $items]);
-    }
-
-    /**
-     * @param non-empty-list<string> $candidates
-     * @param array<string, mixed> $variables
-     */
-    private function renderCandidates(array $candidates, array $variables): Markup
-    {
+        $candidates = $presentation->candidates;
         $tried = [];
         foreach ($candidates as $candidate) {
             foreach ($this->roots as $root) {

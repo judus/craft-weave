@@ -34,11 +34,11 @@ final class Renderer
     }
 
     /** @param Entry|iterable<Entry>|null $entries */
-    public function view(Entry|iterable|null $entries, ?string $mode = null): Markup
+    public function view(Entry|iterable|null $entries, ?string $variant = null): Markup
     {
-        return $this->entries($entries, static function (Entry $entry) use ($mode): Presentation {
+        return $this->entries($entries, static function (Entry $entry) use ($variant): Presentation {
             $handle = $entry->getSection()->handle ?? $entry->getType()->handle;
-            return Presentation::entry((string)$handle, $mode);
+            return Presentation::entry((string)$handle, $variant);
         });
     }
 
@@ -52,10 +52,21 @@ final class Renderer
     }
 
     /** @param Entry|iterable<Entry>|null $entries */
-    public function items(Entry|iterable|null $entries, FieldInterface $field): Markup
+    public function items(Entry|iterable|null $entries, FieldInterface $field, ?string $variant = null): Markup
     {
-        $item = Presentation::item((string)$field->handle);
-        return $this->entries($entries, static fn(Entry $entry): Presentation => $item, $field);
+        $handle = (string)$field->handle;
+        $request = Presentation::item($handle, $variant);
+        return $this->entries(
+            $entries,
+            static fn(Entry $entry): Presentation => $request,
+            $field,
+            Presentation::collection($handle, $variant)
+        );
+    }
+
+    public function item(Entry $entry, FieldInterface $field, ?string $variant = null): Markup
+    {
+        return $this->renderEntry($entry, Presentation::item((string)$field->handle, $variant), $field);
     }
 
     /**
@@ -65,30 +76,35 @@ final class Renderer
     private function entries(
         Entry|iterable|null $entries,
         callable $presentation,
-        ?FieldInterface $field = null
+        ?FieldInterface $field = null,
+        ?Presentation $collection = null
     ): Markup {
         $items = [];
         foreach ($entries instanceof Entry ? [$entries] : ($entries ?? []) as $entry) {
-            $request = $presentation($entry);
-            $key = ($entry->id ?? 'new-' . spl_object_id($entry)) . ":$entry->siteId:$request->className";
-            if (isset($this->active[$key])) {
-                throw new LogicException("Circular Weave render: $key.");
-            }
-            $this->active[$key] = true;
-            try {
-                $html = $this->templates->render($request, compact('entry', 'field'));
-                if (trim((string)$html) !== '') {
-                    $items[] = $html;
-                }
-            } finally {
-                unset($this->active[$key]);
+            $html = $this->renderEntry($entry, $presentation($entry), $field);
+            if (trim((string)$html) !== '') {
+                $items[] = $html;
             }
         }
-        if ($field !== null && $items !== []) {
-            return $this->templates->collection($items);
+        if ($collection !== null && $items !== []) {
+            return $this->templates->render($collection, compact('items', 'field'));
         }
 
         return new Markup(implode('', $items), 'UTF-8');
+    }
+
+    private function renderEntry(Entry $entry, Presentation $request, ?FieldInterface $field = null): Markup
+    {
+        $key = ($entry->id ?? 'new-' . spl_object_id($entry)) . ":$entry->siteId:$request->className";
+        if (isset($this->active[$key])) {
+            throw new LogicException("Circular Weave render: $key.");
+        }
+        $this->active[$key] = true;
+        try {
+            return $this->templates->render($request, compact('entry', 'field'));
+        } finally {
+            unset($this->active[$key]);
+        }
     }
 
     /** @param Asset|iterable<Asset>|null $asset */

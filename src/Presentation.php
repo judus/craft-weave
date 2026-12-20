@@ -14,7 +14,9 @@ final readonly class Presentation
     private function __construct(
         public string $name,
         public string $className,
-        public array $candidates
+        public array $candidates,
+        public ?string $variant = null,
+        public ?string $type = null
     ) {
     }
 
@@ -27,13 +29,13 @@ final readonly class Presentation
             "fields/field--$name",
             "fields/field--$type",
             'fields/field',
-        ]);
+        ], type: $type);
     }
 
-    public static function entry(string $handle, ?string $mode): self
+    public static function entry(string $handle, ?string $variant): self
     {
         // A missing named view must never fall through to a full entry.
-        return self::make('entries', 'entry', $handle, $mode, $mode === null);
+        return self::make('entries', 'entry', $handle, $variant, $variant === null);
     }
 
     public static function block(string $handle, ?string $variant): self
@@ -41,9 +43,14 @@ final readonly class Presentation
         return self::make('blocks', 'block', $handle, $variant);
     }
 
-    public static function item(string $fieldHandle): self
+    public static function collection(string $fieldHandle, ?string $variant = null): self
     {
-        return self::make('items', 'item', $fieldHandle);
+        return self::make('items', 'items', $fieldHandle, $variant);
+    }
+
+    public static function item(string $fieldHandle, ?string $variant = null): self
+    {
+        return self::make('items', 'item', $fieldHandle, $variant);
     }
 
     public static function asset(string $kind, ?string $variant): self
@@ -60,7 +67,8 @@ final readonly class Presentation
     ): self {
         $name = self::slug($handle);
         $base = "$family--$name";
-        $class = $variant === null ? $base : $base . '--' . self::slug($variant);
+        $variant = $variant === null ? null : self::slug($variant);
+        $class = $variant === null ? $base : $base . '--' . $variant;
         $paths = ["$folder/$class"];
         if ($allowGeneric) {
             if ($variant !== null) {
@@ -68,7 +76,7 @@ final readonly class Presentation
             }
             $paths[] = "$folder/$family";
         }
-        return new self($name, $class, $paths);
+        return new self($name, $class, $paths, $variant);
     }
 
     private static function slug(string $value): string

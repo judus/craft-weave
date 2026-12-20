@@ -7,13 +7,15 @@ namespace Maduser\Craft\Weave;
 use craft\base\ElementInterface;
 use craft\fieldlayoutelements\CustomField;
 use InvalidArgumentException;
-use ReflectionClass;
 use Twig\Markup;
 
 final class FieldRenderer
 {
-    public function __construct(private readonly Templates $templates, private readonly string $contentTab)
-    {
+    public function __construct(
+        private readonly Templates $templates,
+        private readonly string $contentTab,
+        private readonly FieldTypes $fieldTypes
+    ) {
     }
 
     /** @param array<string, mixed> $options */
@@ -44,7 +46,7 @@ final class FieldRenderer
                 continue;
             }
             $field = $fields[$handle];
-            $type = (new ReflectionClass($field))->getShortName();
+            $type = $this->fieldTypes->resolve($field::class);
             $value = $element->getFieldValue($handle);
             $html .= $this->templates->render(
                 Presentation::field($type, $handle),

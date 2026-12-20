@@ -15,6 +15,9 @@ final class Settings extends Model
     /** @var array<string, string> Ordered template namespaces and directory paths. */
     public array $templateRoots = [];
 
+    /** @var array<string, string> Field class names mapped to kebab-case identities. */
+    public array $fieldTypes = [];
+
     /** @return list<array{string, string}> */
     protected function defineRules(): array
     {

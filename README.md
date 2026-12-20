@@ -22,11 +22,12 @@ The generic entry template emits an article and calls `weave.fields(entry)`. In 
 | `weave.field(entry, 'heading')` | Explicit selection of a single layout handle |
 | `weave.view(entries, 'teaser')` | One named presentation per entry, without an extra list |
 | `weave.blocks(entry.blocks)` | Sibling sections keyed by effective entry type |
-| `weave.items(value, field)` | A list of items keyed by the containing field |
+| `weave.items(value, field)` | Render each item, then the collection wrapper keyed by the field |
+| `weave.item(entry, field, 'featured')` | Render one entry using the item templates without a wrapper |
 | `weave.asset(entry.coverImage, 'hero')` | First asset, or an individual Asset |
 | `weave.assets(entry.gallery, 'tile')` | Each asset in order |
 
-Entry operations accept one entry, a query, an eager-loaded collection, an array of entries or null. Asset variants and block variants are optional. A variant identifies a presentation. Its template can choose transforms, image sizes and loading behavior.
+The plural operations and `view()` accept a query, eager-loaded collection, array or null. The entry renderers also accept one entry. Pass a single entry to `item()`. Variants are optional. A variant identifies a presentation. Its template can choose transforms, image sizes and loading behavior.
 
 ### Field selection
 
@@ -49,8 +50,8 @@ Bundled field templates handle plain text, Matrix, Entries, Assets, Link and Con
 | Default view | `entries/entry--home.twig`, `entries/entry.twig` |
 | Named view | `entries/entry--home--teaser.twig` only |
 | Block | `blocks/block--forest-story--compact.twig`, `blocks/block--forest-story.twig`, `blocks/block.twig` |
-| Item | `items/item--services.twig`, `items/item.twig` |
-| List shell | `items/items.twig` |
+| Item | `items/item--services--featured.twig`, `items/item--services.twig`, `items/item.twig` |
+| Collection | `items/items--services--compact.twig`, `items/items--services.twig`, `items/items.twig` |
 | Field | `fields/field--plain-text--intro-text.twig`, `fields/field--intro-text.twig`, `fields/field--plain-text.twig`, `fields/field.twig` |
 | Asset | `assets/asset--image--cover-image.twig`, `assets/asset--image.twig`, `assets/asset.twig` |
 
@@ -60,7 +61,7 @@ A Matrix field named `blocks` gets the stream template. Other Matrix fields defa
 
 ### Override one piece
 
-Each entry, block and item template receives the native `entry`. An item also receives `field`. Asset templates receive `asset`. Field templates receive `element`, `field` and `value`. Each presentation gets `name`, `className` and `attributes`. Use `attr(attributes)` to retain the requested CSS class even when a generic file renders it. The list shell receives the already rendered `items`.
+Each entry, block and item template receives the native `entry`. An item also receives `field`. Asset templates receive `asset`. Field templates receive `element`, `field` and `value`. Field templates also get the resolved `type`. Each presentation gets `name`, `variant`, `className` and `attributes`. The variant is the requested kebab-case name or null, even if a more general template wins. Use `attr(attributes)` to retain the requested CSS class even when a generic file renders it. The collection template receives `field` and the already rendered nonempty `items` in order. If every item renders empty, the wrapper is skipped.
 
 ```twig
 {# blocks/block--forest-story.twig #}
@@ -86,6 +87,56 @@ Each entry, block and item template receives the native `entry`. An item also re
 
 The base field wrapper suppresses empty output. For a different root tag, write the markup directly. When overriding a generic template, extend an explicitly named lower layer to avoid inheriting yourself.
 
+### Collections and individual items
+
+A collection and its items resolve independently. For a Matrix field called `services`, the bundled templates emit `items--services` on the list and `item--services` on each card. Calling `weave.items(value, field, 'compact')` requests the compact variant of both. To change only the container, add this template.
+
+```twig
+{# items/items--services.twig #}
+<div{{ attr(attributes) }}>
+    {% for item in items %}{{ item }}{% endfor %}
+</div>
+```
+
+For grouping, reordering or per-item variants, take control in the field template. Here the field template owns the list structure.
+
+```twig
+{# fields/field--services.twig #}
+<div{{ attr(attributes) }}>
+    {% for card in value %}
+        {{ weave.item(card, field, loop.first ? 'featured' : null) }}
+    {% endfor %}
+</div>
+```
+
+### Asset variants
+
+A project or a shared package can implement image behavior in `assets/asset--image.twig`. An explicit `weave.asset(entry.image, 'coverImage')` and the default renderer for an Assets field named `coverImage` both supply `variant == 'cover-image'`. A generic image override can adjust loading, select a native transform or call a project service. Weave never guesses a transform handle.
+
+### Field identities
+
+The resolved field type selects templates. The effective layout handle determines `name` and `className`. A CKEditor field with handle `description` tries `field--ckeditor--description`, `field--description`, `field--ckeditor`, then `field`, while retaining `field--description` as its CSS class.
+
+Project `fieldTypes` mappings override package registrations, then built-ins. CKEditor is the sole built-in alias. Other classes default to their kebab-case short name. An unregistered class named `Field` raises a configuration error. Aliases must be kebab-case. Different classes can share an identity when they expose compatible values.
+
+Register package aliases in the plugin or module initialization code before Weave first renders a field.
+
+```php
+use Maduser\Craft\Weave\FieldTypes;
+use Maduser\Craft\Weave\RegisterFieldTypesEvent;
+use yii\base\Event;
+
+Event::on(
+    FieldTypes::class,
+    FieldTypes::EVENT_REGISTER_FIELD_TYPES,
+    static function (RegisterFieldTypesEvent $event): void {
+        $event->register(\Example\Color\Field::class, 'color-picker');
+    }
+);
+```
+
+Each listener registers separately so conflicting identities for one class at the same priority raise an error, even when the project also overrides that class. As with any PHP map, identical literal keys in a single config array collapse before Weave receives the array.
+
 ## Shared templates and debugging
 
 Optional host configuration in `config/weave.php`, assuming an installed Composer package with a templates directory:
@@ -94,6 +145,9 @@ Optional host configuration in `config/weave.php`, assuming an installed Compose
 return [
     'contentTab' => 'Content',
     'hints' => true,
+    'fieldTypes' => [
+        \Example\Color\Field::class => 'swatch',
+    ],
     'templateRoots' => [
         'studio' => CRAFT_VENDOR_PATH . '/example/weave-studio/templates',
     ],

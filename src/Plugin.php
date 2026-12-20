@@ -54,7 +54,8 @@ final class Plugin extends BasePlugin
             array_keys($roots),
             $settings->hints && App::devMode()
         );
-        $renderer = new Renderer($templates, new FieldRenderer($templates, $settings->contentTab));
+        $fields = new FieldRenderer($templates, $settings->contentTab, new FieldTypes($settings->fieldTypes));
+        $renderer = new Renderer($templates, $fields);
         $view->registerTwigExtension(new WeaveExtension($renderer));
     }
 

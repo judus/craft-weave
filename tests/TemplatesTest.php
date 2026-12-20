@@ -50,6 +50,41 @@ final class TemplatesTest extends TestCase
         self::assertSame('', (string)$templates->render(Presentation::field('PlainText', 'anchor'), []));
     }
 
+    public function testRequestedIdentityAndVariantReachTheWinningTemplate(): void
+    {
+        $view = $this->createStub(View::class);
+        $view->method('doesTemplateExist')->willReturnCallback(
+            static fn(string $path): bool => in_array($path, [
+                'entries/entry--home--short-view',
+                'blocks/block',
+                'items/item',
+                'items/items',
+                'assets/asset--image',
+                'fields/field',
+            ], true)
+        );
+        $view->method('renderTemplate')->willReturnCallback(
+            static fn(string $path, array $vars): string => implode('|', [
+                $vars['attributes']['class'][0],
+                $vars['name'],
+                $vars['variant'] ?? '-',
+                $vars['type'] ?? '-',
+            ])
+        );
+        $templates = new Templates($view, [], false);
+        $cases = [
+            [Presentation::entry('home', 'shortView'), 'entry--home--short-view|home|short-view|-'],
+            [Presentation::block('story', 'wide'), 'block--story--wide|story|wide|-'],
+            [Presentation::item('staff', 'bio'), 'item--staff--bio|staff|bio|-'],
+            [Presentation::collection('staff', 'row'), 'items--staff--row|staff|row|-'],
+            [Presentation::asset('image', 'coverImage'), 'asset--image--cover-image|image|cover-image|-'],
+            [Presentation::field('rich-text', 'bodyCopy'), 'field--body-copy|body-copy|-|rich-text'],
+        ];
+        foreach ($cases as [$request, $expected]) {
+            self::assertSame($expected, (string)$templates->render($request, []));
+        }
+    }
+
     public function testGenericAssetRetainsRequestedClassWithoutDebugComments(): void
     {
         $templates = $this->templates(['_weave/assets/asset' => '{class}']);
