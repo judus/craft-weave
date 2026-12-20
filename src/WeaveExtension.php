@@ -9,7 +9,7 @@ use Twig\Extension\GlobalsInterface;
 
 final class WeaveExtension extends AbstractExtension implements GlobalsInterface
 {
-    public function __construct(private readonly FieldRenderer $renderer)
+    public function __construct(private readonly Renderer $renderer)
     {
     }
 

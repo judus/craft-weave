@@ -1,1 +1,2 @@
-<div class="field--{{ name }}">{{ value|e }}</div>
+{% extends '_weave/fields/_base' %}
+{% block content %}{{ value|e }}{% endblock %}

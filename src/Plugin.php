@@ -7,6 +7,7 @@ namespace Maduser\Craft\Weave;
 use Craft;
 use craft\base\Plugin as BasePlugin;
 use craft\events\RegisterTemplateRootsEvent;
+use craft\helpers\App;
 use craft\web\View;
 use yii\base\InvalidConfigException;
 
@@ -38,6 +39,7 @@ final class Plugin extends BasePlugin
             $roots['_' . $name] = $directory;
         }
 
+        $roots['_weave'] = dirname(__DIR__) . '/templates';
         $register = static function (RegisterTemplateRootsEvent $event) use ($roots): void {
             foreach ($roots as $namespace => $directory) {
                 if (isset($event->roots[$namespace])) {
@@ -45,10 +47,14 @@ final class Plugin extends BasePlugin
                 }
                 $event->roots[$namespace] = $directory;
             }
-            $event->roots['_weave'] = dirname(__DIR__) . '/templates';
         };
         $view->on(View::EVENT_REGISTER_SITE_TEMPLATE_ROOTS, $register);
-        $renderer = new FieldRenderer($view, $settings->contentTab, array_keys($roots));
+        $templates = new Templates(
+            $view,
+            array_keys($roots),
+            $settings->hints && App::devMode()
+        );
+        $renderer = new Renderer($templates, new FieldRenderer($templates, $settings->contentTab));
         $view->registerTwigExtension(new WeaveExtension($renderer));
     }
 

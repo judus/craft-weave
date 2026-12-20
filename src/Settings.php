@@ -10,6 +10,8 @@ final class Settings extends Model
 {
     public string $contentTab = 'Content';
 
+    public bool $hints = false;
+
     /** @var array<string, string> Ordered template namespaces and directory paths. */
     public array $templateRoots = [];
 

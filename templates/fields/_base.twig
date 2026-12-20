@@ -1,0 +1,3 @@
+{%- set body -%}{% block content %}{% endblock %}{%- endset -%}
+{% if body|trim is not empty %}<div{{ attr(attributes) }}>{{ body }}</div>
+{% endif %}
