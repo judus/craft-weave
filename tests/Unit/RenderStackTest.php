@@ -7,6 +7,7 @@ namespace Maduser\Craft\Weave\Tests\Unit;
 use craft\elements\Entry;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\PlainText;
+use craft\services\Elements;
 use craft\web\View;
 use LogicException;
 use Maduser\Craft\Weave\FieldRenderer;
@@ -31,7 +32,7 @@ final class RenderStackTest extends TestCase
         $sources = new Sources(['default' => [], 'forest' => ['extends' => 'default']], __DIR__ . '/../fixtures');
         $templates = new Templates($this->createStub(View::class), new SourceLoader($sources), false);
         $fields = new FieldRenderer($templates, 'Content', new FieldTypes());
-        $this->renderer = new Renderer($templates, $fields, $sources, 'default');
+        $this->renderer = new Renderer($templates, $fields, $sources, $this->createStub(Elements::class), 'default');
     }
 
     private function entry(?int $id, int $site = 1): Entry

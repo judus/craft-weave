@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Maduser\Craft\Weave\Tests\Twig;
 
+use craft\services\Elements;
 use craft\web\View;
 use LogicException;
 use Maduser\Craft\Weave\FieldRenderer;
@@ -34,7 +35,7 @@ final class InheritanceTest extends TestCase
         $loader = new SourceLoader($sources);
         $templates = new Templates($this->createStub(View::class), $loader, false);
         $fields = new FieldRenderer($templates, 'Content', new FieldTypes());
-        $renderer = new Renderer($templates, $fields, $sources, 'default');
+        $renderer = new Renderer($templates, $fields, $sources, $this->createStub(Elements::class), 'default');
         $twig = new Environment($loader, ['strict_variables' => true]);
         $twig->addExtension(new WeaveExtension($renderer, $loader));
         return [$twig, $renderer];

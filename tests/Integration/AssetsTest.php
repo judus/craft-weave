@@ -9,6 +9,7 @@ use craft\elements\ElementCollection;
 use craft\elements\Entry;
 use craft\elements\db\AssetQuery;
 use Maduser\Craft\Weave\Tests\Support\CraftTestCase;
+use PHPUnit\Framework\Attributes\TestWith;
 
 final class AssetsTest extends CraftTestCase
 {
@@ -130,5 +131,18 @@ final class AssetsTest extends CraftTestCase
         $html = $this->view->renderString($twig, ['page' => $ordinary]);
         self::assertStringContainsString('/media/stored.svg', $html);
         self::assertSame($html, $this->view->renderString($twig, ['page' => $loaded]));
+    }
+
+    #[TestWith(['weave.asset(image, "badge")'])]
+    #[TestWith(['weave.assets([image], "badge")'])]
+    public function testNativeAssetCacheTracksImageEvenWithoutAttributeReads(string $call): void
+    {
+        $image = $this->persistImage();
+        $template = '{% cache globally using key "image" %}{{ stamp }}{{ ' . $call . ' }}{% endcache %}';
+        $render = fn(int $stamp) => trim($this->view->renderString($template, ['image' => $image, 'stamp' => $stamp]));
+        self::assertSame('1asset--image--badge', $render(1));
+        self::assertSame('1asset--image--badge', $render(2));
+        $this->app->getElements()->invalidateCachesForElement($image);
+        self::assertSame('3asset--image--badge', $render(3));
     }
 }

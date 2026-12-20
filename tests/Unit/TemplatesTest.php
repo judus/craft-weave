@@ -6,6 +6,7 @@ namespace Maduser\Craft\Weave\Tests\Unit;
 
 use craft\elements\Asset;
 use craft\elements\Entry;
+use craft\services\Elements;
 use craft\web\View;
 use Maduser\Craft\Weave\RenderRequest;
 use Maduser\Craft\Weave\Presentation;
@@ -29,7 +30,7 @@ final class TemplatesTest extends TestCase
         $sources = new Sources(['default' => ['uses' => ['studio']], 'studio' => []], __DIR__ . '/../fixtures');
         $templates = new Templates($view, $loader, $hints);
         $fields = new FieldRenderer($templates, 'Content', new FieldTypes());
-        $this->renderer = new Renderer($templates, $fields, $sources, 'default');
+        $this->renderer = new Renderer($templates, $fields, $sources, $this->createStub(Elements::class), 'default');
         return $templates;
     }
 

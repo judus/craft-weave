@@ -9,6 +9,8 @@ use craft\base\FieldInterface;
 use craft\elements\Asset;
 use craft\elements\db\AssetQuery;
 use craft\elements\Entry;
+use craft\services\Elements;
+use InvalidArgumentException;
 use LogicException;
 use Twig\Markup;
 
@@ -22,6 +24,7 @@ final class Renderer
         private readonly Templates $templates,
         private readonly FieldRenderer $fields,
         private readonly Sources $sources,
+        private readonly Elements $elements,
         string $theme
     ) {
         $this->order = $sources->order($theme);
@@ -29,7 +32,27 @@ final class Renderer
 
     public function theme(string $name): self
     {
-        return new self($this->templates, $this->fields, $this->sources, $name);
+        return new self($this->templates, $this->fields, $this->sources, $this->elements, $name);
+    }
+
+    /** A stable key for one saved subject. Craft owns the fragment and its dependencies. */
+    public function cacheKey(ElementInterface $element, ?string $variant = null, string $scope = 'view'): string
+    {
+        if ($element->id === null) {
+            throw new InvalidArgumentException('Weave cache keys require a saved element.');
+        }
+        if (trim($scope) === '') {
+            throw new InvalidArgumentException('Weave cache key scope cannot be empty.');
+        }
+
+        return 'weave:' . hash('sha256', json_encode([
+            $this->order[0],
+            $element::class,
+            $element->id,
+            $element->siteId,
+            PresentationName::variant($variant)?->value,
+            $scope,
+        ], JSON_THROW_ON_ERROR));
     }
 
     public function template(string $path): string
@@ -55,6 +78,16 @@ final class Renderer
         return $this->sources->url($source, $path);
     }
 
+    private function elementRequest(
+        Presentation $presentation,
+        ElementInterface $element,
+        ?FieldInterface $field = null
+    ): RenderRequest {
+        // Craft tracks Twig attribute reads, but a Weave template need not read any.
+        $this->elements->collectCacheInfoForElement($element);
+        return RenderRequest::element($this, $presentation, $element, $field);
+    }
+
     public function field(ElementInterface $element, string $handle): Markup
     {
         return $this->fields($element, ['only' => [$handle]]);
@@ -63,6 +96,8 @@ final class Renderer
     /** @param array<string, mixed> $options */
     public function fields(ElementInterface $element, array $options = []): Markup
     {
+        // An empty field can become visible on the next save, even if no template runs today.
+        $this->elements->collectCacheInfoForElement($element);
         return $this->fields->fields($this, $element, $options);
     }
 
@@ -96,7 +131,7 @@ final class Renderer
             $members = [];
             $items = [];
             foreach (self::sequence($entries) as $entry) {
-                $request = RenderRequest::element($this, $presentation, $entry, $field);
+                $request = $this->elementRequest($presentation, $entry, $field);
                 $members[] = $request->member();
                 $html = $this->templates->render($request, compact('entry', 'field'));
                 if (trim((string)$html) !== '') {
@@ -116,7 +151,7 @@ final class Renderer
     {
         $variant = PresentationName::variant($variant);
         $presentation = Presentation::item((string)$field->handle, $variant);
-        $request = RenderRequest::element($this, $presentation, $entry, $field);
+        $request = $this->elementRequest($presentation, $entry, $field);
         return $this->templates->render($request, compact('entry', 'field'));
     }
 
@@ -138,7 +173,7 @@ final class Renderer
         return $this->templates->batch(function () use ($entries, $presentation): Markup {
             $html = '';
             foreach (self::sequence($entries) as $entry) {
-                $request = RenderRequest::element($this, $presentation($entry), $entry);
+                $request = $this->elementRequest($presentation($entry), $entry);
                 $part = $this->templates->render($request, ['entry' => $entry, 'field' => null]);
                 if (trim((string)$part) !== '') {
                     $html .= $part;
@@ -167,7 +202,7 @@ final class Renderer
     private function renderAsset(Asset $asset, ?PresentationName $variant): Markup
     {
         $presentation = Presentation::asset((string)$asset->kind, $variant);
-        return $this->templates->render(RenderRequest::element($this, $presentation, $asset), compact('asset'));
+        return $this->templates->render($this->elementRequest($presentation, $asset), compact('asset'));
     }
 
     /** @param iterable<Asset>|null $assets */
