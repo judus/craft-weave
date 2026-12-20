@@ -1,0 +1,38 @@
+columnSuffix: null
+handle: blocks
+instructions: null
+name: Blocks
+searchable: false
+settings:
+  createButtonLabel: null
+  defaultIndexViewMode: cards
+  enableVersioning: false
+  entryTypes:
+    -
+      __assoc__:
+        -
+          - uid
+          - 45133d3f-f125-49a1-97be-9c42505ca72d # Forest story
+    -
+      __assoc__:
+        -
+          - uid
+          - ee8089a0-c0fe-46cf-9c01-458c2c7d124a # Service grid
+    -
+      __assoc__:
+        -
+          - uid
+          - 00d60551-6ce5-4dbd-959d-369cb2ba89a6 # Visit
+  includeTableView: false
+  maxEntries: null
+  minEntries: null
+  pageSize: null
+  propagationKeyFormat: null
+  propagationMethod: all
+  showCardsInGrid: false
+  viewMode: blocks
+tip: null
+translationKeyFormat: null
+translationMethod: site
+type: craft\fields\Matrix
+warning: null

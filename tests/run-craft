@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+suite=$1
+shift
+for program in php mariadb mariadbd mariadb-install-db mariadb-admin openssl; do
+    command -v "$program" >/dev/null || { echo "Missing test dependency: $program" >&2; exit 1; }
+done
+
+umask 077
+tmp=/tmp
+if [[ -w /dev/shm ]] && (( $(df -Pk /dev/shm | awk 'NR==2 {print $4}') > 524288 )); then
+    tmp=/dev/shm
+fi
+run=$(mktemp -d "$tmp/weave-XXXXXXXX")
+server=
+cleanup() {
+    if [[ -n "$server" ]] && kill -0 "$server" 2>/dev/null; then
+        kill -TERM "$server"
+        wait "$server"
+    fi
+    rm -rf -- "$run"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+socket="$run/mysql.sock"
+user=$(id -un)
+mariadb-install-db --no-defaults --datadir="$run/db" --skip-test-db \
+    --auth-root-authentication-method=socket --auth-root-socket-user="$user" >"$run/init.log" 2>&1 || {
+    cat "$run/init.log" >&2
+    exit 1
+}
+mariadbd --no-defaults --user="$user" --datadir="$run/db" --socket="$socket" --skip-networking \
+    --local-infile=0 --secure-file-priv="$run/db" --pid-file="$run/mysql.pid" \
+    --log-error="$run/server.log" --innodb-flush-log-at-trx-commit=2 &
+server=$!
+for ((attempt=0; attempt<150; attempt++)); do
+    if mariadb-admin --no-defaults --socket="$socket" ping --silent >/dev/null 2>&1; then break; fi
+    if ! kill -0 "$server" 2>/dev/null || ((attempt == 149)); then
+        cat "$run/server.log" >&2
+        exit 1
+    fi
+    sleep 0.1
+done
+password=$(openssl rand -hex 24)
+mariadb --no-defaults --socket="$socket" <<SQL
+CREATE USER 'weave'@'localhost' IDENTIFIED BY '$password';
+CREATE DATABASE weave CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE blank CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+GRANT ALL ON weave.* TO 'weave'@'localhost';
+GRANT ALL ON blank.* TO 'weave'@'localhost';
+SQL
+
+key=$(openssl rand -hex 32)
+run_php() {
+    env -i PATH="$PATH" HOME="$run" XDEBUG_MODE=off WEAVE_TEST_RUN="$run" \
+        CRAFT_SECURITY_KEY="$key" CRAFT_APP_ID=weave-tests CRAFT_ENVIRONMENT=test \
+        CRAFT_DB_USER=weave CRAFT_DB_PASSWORD="$password" PRIMARY_SITE_URL=https://primary.example.test/ \
+        CRAFT_ALLOW_UPDATES=false CRAFT_ALLOW_ADMIN_CHANGES=true CRAFT_DEV_MODE=false \
+        php "$@"
+}
+install_site() {
+    mkdir -p "$run/$1"/{storage,web/media,templates,config}
+    if [[ $1 == weave ]]; then cp -R tests/craft/{config,themes,templates} "$run/$1/"; fi
+    run_php tests/craft/console.php "$1" install/craft --interactive=0 --username=admin \
+        --email=tests@example.test --password="$(openssl rand -hex 18)" --site-name=Fixtures \
+        --site-url=https://primary.example.test/ --language=en-US >"$run/$1.log" 2>&1 || {
+        tail -40 "$run/$1.log" >&2
+        exit 1
+    }
+}
+if [[ $suite == *Integration* ]]; then install_site weave; fi
+if [[ $suite == *Lifecycle* ]]; then install_site blank; fi
+run_php tests/craft/vendor/bin/phpunit -c tests/craft/phpunit.xml --testsuite "$suite" "$@"

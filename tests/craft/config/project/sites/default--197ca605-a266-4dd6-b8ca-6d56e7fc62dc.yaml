@@ -1,0 +1,9 @@
+baseUrl: $PRIMARY_SITE_URL
+enabled: true
+handle: default
+hasUrls: true
+language: en-US
+name: 'Weave Fixtures'
+primary: true
+siteGroup: 0ddc8d39-62f5-465a-92be-1153bb599f77 # Weave Fixtures
+sortOrder: 1

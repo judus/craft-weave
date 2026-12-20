@@ -49,8 +49,7 @@ final class FieldRenderer
             $type = $this->fieldTypes->resolve($field::class);
             $value = $element->getFieldValue($handle);
             $html .= $this->templates->render(
-                $renderer,
-                Presentation::field($type, $handle),
+                RenderRequest::element($renderer, Presentation::field($type, $handle), $element, $field),
                 compact('element', 'field', 'value')
             );
         }

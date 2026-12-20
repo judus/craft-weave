@@ -32,9 +32,28 @@
     "scripts": {
         "check": [
             "@composer validate --no-check-publish",
-            "phpcs --standard=PSR12 src tests",
+            "@composer --working-dir=tests/craft validate --no-check-publish",
+            "bash -n tests/run-craft",
+            "phpcs --standard=PSR12 src tests/Unit tests/Twig tests/Support tests/Integration tests/Lifecycle tests/craft/config tests/craft/console.php",
             "phpstan analyse --no-progress --memory-limit=512M",
-            "phpunit"
+            "@test:unit",
+            "@test:twig",
+            "@test:craft"
+        ],
+        "test:unit": "phpunit --testsuite Unit",
+        "test:twig": "phpunit --testsuite Twig",
+        "test:host": "@composer --working-dir=tests/craft install --no-interaction --no-progress --no-scripts",
+        "test:integration": [
+            "@test:host",
+            "bash tests/run-craft Integration"
+        ],
+        "test:lifecycle": [
+            "@test:host",
+            "bash tests/run-craft Lifecycle"
+        ],
+        "test:craft": [
+            "@test:host",
+            "bash tests/run-craft Integration,Lifecycle"
         ]
     }
 }

@@ -7,59 +7,73 @@ namespace Maduser\Craft\Weave;
 use Twig\Error\LoaderError;
 use Twig\Loader\LoaderInterface;
 use Twig\Source;
+use WeakMap;
 
-/** Site Twig only. These directories never become routable Craft template roots. */
+/** Private source files are never registered as routable Craft template roots. */
 final class SourceLoader implements LoaderInterface
 {
+    /** @var WeakMap<Source, TemplateName> */
+    private readonly WeakMap $declarations;
+
     public function __construct(private readonly Sources $sources)
     {
+        $this->declarations = new WeakMap();
     }
 
-    private function file(string $name): ?string
+    public function declaration(Source $source): ?TemplateName
     {
-        if (!str_starts_with($name, '_') || !str_contains($name, '/')) {
+        return $this->declarations[$source] ?? null;
+    }
+
+    private function file(TemplateName $name): ?string
+    {
+        $root = $this->sources->directories[$name->source] ?? null;
+        if ($root === null) {
             return null;
         }
-        [$source, $path] = explode('/', substr($name, 1), 2);
-        $root = $this->sources->directories[$source] ?? null;
-        if ($root === null || !Sources::validPath($path)) {
-            return null;
-        }
-        if (!str_ends_with($path, '.twig') && !str_ends_with($path, '.svg')) {
-            $path .= '.twig';
-        }
-        $file = realpath("$root/$path");
+        $file = realpath($root . '/' . $name->filename());
         return $file && str_starts_with($file, "$root/") && is_file($file) ? $file : null;
     }
 
     public function exists(string $name): bool
     {
-        return $this->file($name) !== null;
+        $template = TemplateName::parse($name);
+        return $template !== null && $this->file($template) !== null;
+    }
+
+    /** @return array{TemplateName, string} */
+    private function requireFile(string $name): array
+    {
+        $template = TemplateName::parse($name) ?? throw new LoaderError(
+            "Invalid Weave reference '$name'. Expected @weave/<source>/<path>.twig."
+        );
+        $file = $this->file($template) ?? throw new LoaderError("Unknown Weave template $name.");
+        return [$template, $file];
     }
 
     public function getCacheKey(string $name): string
     {
-        return 'weave:' . $name . ':' . $this->requireFile($name);
-    }
-
-    private function requireFile(string $name): string
-    {
-        return $this->file($name) ?? throw new LoaderError("Unknown Weave template $name.");
+        [, $file] = $this->requireFile($name);
+        return "weave:$name:$file";
     }
 
     public function getSourceContext(string $name): Source
     {
-        $file = $this->requireFile($name);
+        [$template, $file] = $this->requireFile($name);
         $code = file_get_contents($file);
         if ($code === false) {
             throw new LoaderError("Cannot read Weave template $name.");
         }
-        return new Source($code, $name, $file);
+        $source = new Source($code, $name, $file);
+        // Only the Source we handed to the Twig compiler may declare an implicit origin.
+        $this->declarations[$source] = $template;
+        return $source;
     }
 
     public function isFresh(string $name, int $time): bool
     {
-        $modified = filemtime($this->requireFile($name));
+        [, $file] = $this->requireFile($name);
+        $modified = filemtime($file);
         return $modified !== false && $modified <= $time;
     }
 }

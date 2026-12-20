@@ -1,0 +1,2 @@
+{% macro bundle(weave) %}{{ weave.sourceUrl(path: 'inside.css') }}{% endmacro %}
+{{- _self.bundle(weave) -}}|{{ weave.sourceUrl('other.css', 'default') }}|{{ helper.sourceUrl('own.css') }}

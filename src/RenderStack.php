@@ -4,30 +4,28 @@ declare(strict_types=1);
 
 namespace Maduser\Craft\Weave;
 
-use craft\base\ElementInterface;
 use LogicException;
 
 final class RenderStack
 {
-    /** @var array<string, true> */
+    /** @var list<RenderRequest> */
     private array $active = [];
 
     /** @param callable(): string $render */
-    public function render(object $subject, string $presentation, callable $render): string
+    public function render(RenderRequest $request, callable $render): string
     {
-        $id = $subject instanceof ElementInterface && $subject->id !== null
-            ? $subject->id . '@' . $subject->siteId
-            : 'object-' . spl_object_id($subject);
-        $key = "$presentation($id)";
-        if (isset($this->active[$key])) {
-            $trace = implode(' -> ', array_keys($this->active));
-            throw new LogicException("Circular Weave render: $trace -> $key.");
+        foreach ($this->active as $ancestor) {
+            if ($request->matches($ancestor)) {
+                $trace = array_map(static fn(RenderRequest $frame): string => $frame->describe(), $this->active);
+                $trace[] = $request->describe();
+                throw new LogicException('Circular Weave render: ' . implode(' -> ', $trace) . '.');
+            }
         }
-        $this->active[$key] = true;
+        $this->active[] = $request;
         try {
             return $render();
         } finally {
-            unset($this->active[$key]);
+            array_pop($this->active);
         }
     }
 }

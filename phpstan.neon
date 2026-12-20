@@ -2,7 +2,13 @@ parameters:
     level: 8
     paths:
         - src
-        - tests
+        - tests/Unit
+        - tests/Twig
+        - tests/Support
+        - tests/Integration
+        - tests/Lifecycle
+        - tests/craft/config
+        - tests/craft/console.php
     tmpDir: .phpstan-cache
     bootstrapFiles:
         - vendor/yiisoft/yii2/Yii.php

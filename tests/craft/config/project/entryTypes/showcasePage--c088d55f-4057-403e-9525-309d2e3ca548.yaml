@@ -1,0 +1,60 @@
+allowLineBreaksInTitles: false
+color: null
+description: null
+fieldLayouts:
+  71a0b35f-0159-4929-a689-915a6f18ca45:
+    cardThumbAlignment: end
+    tabs:
+      -
+        elementCondition: null
+        elements:
+          -
+            dateAdded: null
+            editCondition: null
+            elementCondition: null
+            elementEditCondition: null
+            fieldUid: a69ac47e-aa8c-46e8-bcd4-071a6e26e110 # Blocks
+            handle: null
+            instructions: null
+            label: null
+            oldFieldUid: null
+            required: false
+            tip: null
+            type: craft\fieldlayoutelements\CustomField
+            uid: 339c85ce-7ddd-4cbe-b206-0a27bdbec343
+            userCondition: null
+            warning: null
+            width: 100
+          -
+            dateAdded: null
+            editCondition: null
+            elementCondition: null
+            elementEditCondition: null
+            fieldUid: 8c57832f-a138-44d5-9b93-88f968ea3720 # Related pages
+            handle: null
+            instructions: null
+            label: null
+            oldFieldUid: null
+            required: false
+            tip: null
+            type: craft\fieldlayoutelements\CustomField
+            uid: 4b1cde8c-13c9-4b61-b084-b95d420005e9
+            userCondition: null
+            warning: null
+            width: 100
+        name: Content
+        uid: a28270bf-3481-4add-964d-70b774130daa
+        userCondition: null
+    thumbFieldKey: null
+handle: showcasePage
+hasTitleField: false
+icon: null
+name: 'Showcase page'
+showSlugField: true
+showStatusField: true
+slugTranslationKeyFormat: null
+slugTranslationMethod: site
+titleFormat: 'Showcase page'
+titleTranslationKeyFormat: null
+titleTranslationMethod: site
+uiLabelFormat: '{title}'

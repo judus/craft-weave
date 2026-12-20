@@ -1,2 +1,2 @@
 {% extends weave.parentTemplate() %}
-{% block body %}{{ parent() }}|{% include '_news/layout' %}|{{ weave.sourceUrl('studio.css') }}{% endblock %}
+{% block body %}{{ parent() }}|{% include '@weave/news/layout.twig' %}|{{ weave.sourceUrl('studio.css') }}{% endblock %}

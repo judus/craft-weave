@@ -1,0 +1,51 @@
+altTranslationKeyFormat: null
+altTranslationMethod: none
+fieldLayouts:
+  e7c47ac3-65e2-43c5-842a-10409a418f3a:
+    cardThumbAlignment: end
+    tabs:
+      -
+        elementCondition: null
+        elements:
+          -
+            autocapitalize: true
+            autocomplete: false
+            autocorrect: true
+            class: null
+            dateAdded: null
+            disabled: false
+            elementCondition: null
+            id: null
+            inputType: null
+            instructions: null
+            label: null
+            max: null
+            min: null
+            name: null
+            orientation: null
+            placeholder: null
+            readonly: false
+            requirable: false
+            size: null
+            step: null
+            tip: null
+            title: null
+            type: craft\fieldlayoutelements\assets\AssetTitleField
+            uid: 75dfac10-7fa5-424a-812d-66097157fa5a
+            userCondition: null
+            warning: null
+            width: 100
+        name: Content
+        uid: b602d272-45b3-4761-9f54-584b9867f540
+        userCondition: null
+    thumbFieldKey: null
+fs: illustrations
+handle: artwork
+name: Artwork
+propagationMethod: custom
+sortOrder: 1
+subpath: ''
+titleTranslationKeyFormat: null
+titleTranslationMethod: site
+transformFs: null
+transformSubpath: ''

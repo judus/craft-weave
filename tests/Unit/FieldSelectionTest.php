@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Maduser\Craft\Weave\Tests;
+namespace Maduser\Craft\Weave\Tests\Unit;
 
 use InvalidArgumentException;
 use Maduser\Craft\Weave\FieldSelection;

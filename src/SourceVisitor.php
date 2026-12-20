@@ -15,6 +15,10 @@ use Twig\NodeVisitor\NodeVisitorInterface;
 /** Bind the declaring Twig file at compile time, including inside overridden blocks. */
 final class SourceVisitor implements NodeVisitorInterface
 {
+    public function __construct(private readonly SourceLoader $loader)
+    {
+    }
+
     public function enterNode(Node $node, Environment $env): Node
     {
         return $node;
@@ -33,18 +37,26 @@ final class SourceVisitor implements NodeVisitorInterface
         ) {
             return $node;
         }
-        $name = $node->getSourceContext()?->getName();
-        if ($name === null || !preg_match('~^_([a-z][a-z0-9-]*)/~', $name, $match)) {
+        $context = $node->getSourceContext();
+        if ($context === null || ($name = $this->loader->declaration($context)) === null) {
             return $node;
         }
-        $methodName = $method->getAttribute('value');
-        $arity = ['parentTemplate' => 0, 'sourceUrl' => 1][$methodName] ?? null;
         $args = $node->getNode('arguments');
-        // Twig stores alternating key/value nodes. Set the numeric key to preserve existing arguments.
-        if ($arity !== null && $args instanceof ArrayExpression && count($args) === 2 * $arity) {
+        if (!$args instanceof ArrayExpression) {
+            return $node;
+        }
+        // Append a named argument so positional and named paths both keep their original keys.
+        $count = count($args->getKeyValuePairs());
+        $binding = match ($method->getAttribute('value')) {
+            'parentTemplate' => $count === 0 ? ['origin', (string)$name] : null,
+            'sourceUrl' => $count === 1 ? ['source', $name->source] : null,
+            default => null,
+        };
+        if ($binding !== null) {
+            [$key, $value] = $binding;
             $args->addElement(
-                new ConstantExpression($methodName === 'parentTemplate' ? $name : $match[1], $node->getTemplateLine()),
-                new ConstantExpression($arity, $node->getTemplateLine())
+                new ConstantExpression($value, $node->getTemplateLine()),
+                new ConstantExpression($key, $node->getTemplateLine())
             );
         }
         return $node;

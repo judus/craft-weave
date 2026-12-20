@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Maduser\Craft\Weave;
 
 use craft\web\View;
+use LogicException;
 use RuntimeException;
 use Twig\Loader\LoaderInterface;
 use Twig\Markup;
@@ -19,39 +20,50 @@ final class Templates
     ) {
     }
 
-    /** @param list<string> $order */
+    /** @param non-empty-list<string> $order */
     public function exact(array $order, string $path): string
     {
-        if (!Sources::validPath($path)) {
-            throw new RuntimeException("Invalid Weave template path: $path.");
+        return (string)$this->resolve($order, [$path])->winner;
+    }
+
+    /** @param non-empty-list<string> $order */
+    public function parent(array $order, string $origin): string
+    {
+        $name = TemplateName::parse($origin) ?? throw new LogicException(
+            'Use weave.parentTemplate() in a Weave source template.'
+        );
+        $index = array_search($name->source, $order, true);
+        if ($index === false || !isset($order[$index + 1])) {
+            throw new LogicException("No parent source for $name in theme $order[0].");
         }
-        $misses = [];
-        return $this->resolve($order, [$path], $misses);
+        return (string)$this->resolve($order, [$name->path], $index + 1)->winner;
     }
 
     /**
-     * @param list<string> $order
-     * @param list<string> $candidates
-     * @param list<string> $misses
+     * @param non-empty-list<string> $order
+     * @param non-empty-list<string> $candidates
      */
-    private function resolve(array $order, array $candidates, array &$misses): string
+    private function resolve(array $order, array $candidates, int $start = 0): TemplateResolution
     {
+        $misses = [];
+        $sources = array_slice($order, $start);
         foreach ($candidates as $candidate) {
-            foreach ($order as $source) {
-                $path = "_$source/$candidate";
-                if ($this->loader->exists($path)) {
-                    return $path;
+            foreach ($sources as $source) {
+                $name = TemplateName::inSource($source, $candidate);
+                if ($this->loader->exists((string)$name)) {
+                    return new TemplateResolution($misses[0] ?? $name, $name, $misses);
                 }
-                $misses[] = $path;
+                $misses[] = $name;
             }
         }
-        throw new RuntimeException('No Weave template. Tried: ' . implode(', ', $misses));
+        throw new RuntimeException("No Weave template for theme $order[0]. Tried: " . implode(', ', $misses));
     }
 
     /** @param array<string, mixed> $variables */
-    public function render(Renderer $renderer, Presentation $presentation, array $variables): Markup
+    public function render(RenderRequest $request, array $variables): Markup
     {
-        $variables['weave'] = $renderer;
+        $presentation = $request->presentation;
+        $variables['weave'] = $request->renderer;
         $variables['variant'] = $presentation->variant;
         if ($presentation->type !== null) {
             $variables['type'] = $presentation->type;
@@ -59,18 +71,17 @@ final class Templates
         $variables['name'] = $presentation->name;
         $variables['className'] = $presentation->className;
         $variables['attributes'] = ['class' => [$presentation->className]];
-        $misses = [];
-        $path = $this->resolve($renderer->order, $presentation->candidates, $misses);
-        $subject = $variables['element'] ?? $variables['entry'] ?? $variables['asset'] ?? $variables['field'];
+        $resolution = $this->resolve($request->renderer->order, $presentation->candidates);
         $html = $this->stack->render(
-            $subject,
-            $presentation->className,
-            fn(): string => $this->view->renderTemplate($path, $variables, View::TEMPLATE_MODE_SITE)
+            $request,
+            fn(): string => $this->view->renderTemplate(
+                (string)$resolution->winner,
+                $variables,
+                View::TEMPLATE_MODE_SITE
+            )
         );
         if ($this->hints && trim($html) !== '') {
-            $trace = implode('', array_map(static fn(string $p): string => "  miss $p.twig\n", $misses));
-            $override = "_{$renderer->order[0]}/{$presentation->candidates[0]}";
-            $html = "<!-- Weave\n$trace  used $path.twig\n  override $override.twig\n-->\n$html";
+            $html = $resolution->hint() . $html;
         }
         return new Markup($html, 'UTF-8');
     }

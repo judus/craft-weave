@@ -1,0 +1,60 @@
+allowLineBreaksInTitles: false
+color: null
+description: null
+fieldLayouts:
+  43e2a645-d910-49f7-ba3d-f49389bedd06:
+    cardThumbAlignment: end
+    tabs:
+      -
+        elementCondition: null
+        elements:
+          -
+            dateAdded: null
+            editCondition: null
+            elementCondition: null
+            elementEditCondition: null
+            fieldUid: acd881c0-c868-425c-bfbf-62496acab9ea # Card title
+            handle: null
+            instructions: null
+            label: null
+            oldFieldUid: null
+            required: false
+            tip: null
+            type: craft\fieldlayoutelements\CustomField
+            uid: 4bb07874-ba52-44e9-a626-01774462709a
+            userCondition: null
+            warning: null
+            width: 100
+          -
+            dateAdded: null
+            editCondition: null
+            elementCondition: null
+            elementEditCondition: null
+            fieldUid: fce92918-5a52-4175-90e3-3a237fe1b94a # Introduction
+            handle: null
+            instructions: null
+            label: null
+            oldFieldUid: null
+            required: false
+            tip: null
+            type: craft\fieldlayoutelements\CustomField
+            uid: ff508d6c-dd95-425c-b8a8-acf6adb261e0
+            userCondition: null
+            warning: null
+            width: 100
+        name: Content
+        uid: d9f0bcdf-25b9-4ea2-aa7e-7c32cfc1fc95
+        userCondition: null
+    thumbFieldKey: null
+handle: service
+hasTitleField: false
+icon: null
+name: Service
+showSlugField: true
+showStatusField: true
+slugTranslationKeyFormat: null
+slugTranslationMethod: site
+titleFormat: Service
+titleTranslationKeyFormat: null
+titleTranslationMethod: site
+uiLabelFormat: '{title}'

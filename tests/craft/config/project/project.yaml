@@ -1,0 +1,59 @@
+dateModified: 1797772790
+email:
+  fromEmail: admin@example.test
+  fromName: 'Weave Fixtures'
+  transportType: craft\mail\transportadapters\Sendmail
+fs:
+  illustrations:
+    hasUrls: true
+    name: Illustrations
+    settings:
+      path: '@webroot/media'
+    type: craft\fs\Local
+    url: /media/
+graphql:
+  publicToken:
+    enabled: false
+    expiryDate: null
+meta:
+  __names__:
+    0d3d47c9-7467-4ce9-9668-3c547e8565b7: Service # Service
+    00d60551-6ce5-4dbd-959d-369cb2ba89a6: Visit # Visit
+    0ddc8d39-62f5-465a-92be-1153bb599f77: 'Weave Fixtures' # Weave Fixtures
+    1c220b34-3daf-47e7-9173-f59bc85acf2a: 'Section heading' # Section heading
+    6d237aa5-c648-4dbd-8c0a-092f50cc063a: Heading # Heading
+    8c57832f-a138-44d5-9b93-88f968ea3720: 'Related pages' # Related pages
+    9f88f27e-3354-4891-bafa-66deb3506116: Showcase # Showcase
+    197ca605-a266-4dd6-b8ca-6d56e7fc62dc: 'Weave Fixtures' # Weave Fixtures
+    45133d3f-f125-49a1-97be-9c42505ca72d: 'Forest story' # Forest story
+    a15f19cb-aeca-41ac-a082-ef9c836ab065: 'Cover image' # Cover image
+    a69ac47e-aa8c-46e8-bcd4-071a6e26e110: Blocks # Blocks
+    acd881c0-c868-425c-bfbf-62496acab9ea: 'Card title' # Card title
+    b1bcc159-e2ab-4a8f-b8a6-4b70b72bcb50: 'Visit details' # Visit details
+    c088d55f-4057-403e-9525-309d2e3ca548: 'Showcase page' # Showcase page
+    d5b45e6c-73f1-4f88-ad83-09cb5cec4f43: 'Sample page' # Sample page
+    dce64187-3c71-4ada-84bd-2c96c4ee328f: 'Action link' # Action link
+    dd9ff033-f366-4dba-adb9-7e1f2b63ba83: Services # Services
+    df1e5109-2705-435a-aed9-a56e15636d61: Artwork # Artwork
+    ee8089a0-c0fe-46cf-9c01-458c2c7d124a: 'Service grid' # Service grid
+    f2c8c492-179a-430a-9d54-374f71ad6d27: Home # Home
+    f31d7b77-7b34-4d34-b723-0d34de6e309d: 'Editor note' # Editor note
+    fce92918-5a52-4175-90e3-3a237fe1b94a: Introduction # Introduction
+plugins:
+  weave:
+    edition: standard
+    enabled: true
+    schemaVersion: 1.0.0
+system:
+  edition: solo
+  live: true
+  name: 'Weave Fixtures'
+  schemaVersion: 5.12.0.2
+  timeZone: UTC
+users:
+  allowPublicRegistration: false
+  defaultGroup: null
+  photoSubpath: null
+  photoVolumeUid: null
+  require2fa: false
+  requireEmailVerification: true

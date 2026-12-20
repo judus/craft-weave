@@ -1,0 +1,4 @@
+{{ entry.site.handle }}:{{ weave.themeUrl('logo.svg') }}
+{% if entry.site.handle == 'default' %}
+    {{ weave.view(craft.entries.id(entry.id).site('secondary').status(null).one(), 'localized') }}
+{% endif %}

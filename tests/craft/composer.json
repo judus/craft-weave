@@ -1,0 +1,28 @@
+{
+    "name": "maduser/weave-test-host",
+    "description": "Private Craft application for Weave integration and lifecycle tests",
+    "license": "proprietary",
+    "require": {
+        "maduser/craft-weave": "dev-main"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^12.5"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../..",
+            "options": {
+                "symlink": true,
+                "reference": "config",
+                "versions": { "maduser/craft-weave": "dev-main" }
+            }
+        }
+    ],
+    "config": {
+        "allow-plugins": {
+            "craftcms/plugin-installer": true,
+            "yiisoft/yii2-composer": true
+        }
+    }
+}

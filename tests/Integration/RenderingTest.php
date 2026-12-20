@@ -1,0 +1,246 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Maduser\Craft\Weave\Tests\Integration;
+
+use craft\base\FieldInterface;
+use craft\elements\Entry;
+use craft\events\DefineShowFieldLayoutComponentInFormEvent;
+use craft\events\TemplateEvent;
+use craft\web\View;
+use Maduser\Craft\Weave\Tests\Support\CraftTestCase;
+use PHPUnit\Framework\Attributes\TestWith;
+
+final class RenderingTest extends CraftTestCase
+{
+    /** @return array{list<Entry>, FieldInterface, Entry} */
+    private function services(): array
+    {
+        $page = $this->entry('showcasePage', 'showcase');
+        $page->setFieldValue('blocks', ['new1' => ['type' => 'serviceGrid', 'fields' => [
+            'gridHeading' => 'Choices',
+            'services' => [
+                'new1' => ['type' => 'service', 'fields' => ['cardTitle' => 'One']],
+                'new2' => ['type' => 'service', 'fields' => ['cardTitle' => 'Two']],
+                'new3' => ['type' => 'service', 'fields' => ['cardTitle' => 'Three']],
+            ],
+        ]]]);
+        $grid = $page->getFieldValue('blocks')->one();
+        self::assertInstanceOf(Entry::class, $grid);
+        $field = $grid->getFieldLayout()?->getFieldByHandle('services');
+        self::assertNotNull($field);
+        $cards = $grid->getFieldValue('services')->all();
+        self::assertCount(3, $cards);
+        return [$cards, $field, $grid];
+    }
+
+    public function testNestedMatrixHonoursLayoutHandleAndVariant(): void
+    {
+        $page = $this->entry('showcasePage', 'showcase');
+        $page->setFieldValue('blocks', [
+            'new1' => ['type' => 'serviceGrid', 'fields' => [
+                'gridHeading' => 'Choices',
+                'services' => ['new1' => ['type' => 'service', 'fields' => ['cardTitle' => 'One']]],
+            ]],
+            'new2' => ['type' => 'visit', 'fields' => [
+                'visitDetails' => ['fields' => [
+                    'actionLink' => ['type' => 'url', 'value' => 'https://example.test/', 'label' => 'Learn & go'],
+                ]],
+            ]],
+        ]);
+        $html = $this->view->renderString('{{ weave.blocks(page.blocks, "compact") }}', compact('page'));
+        $expected = ['block--service-grid--compact', 'field--grid-heading', 'Choices', 'items--services',
+            'item--services', 'One', 'field--visit-details', 'href="https://example.test/"', 'Learn &amp; go'];
+        foreach ($expected as $part) {
+            self::assertStringContainsString($part, $html);
+        }
+    }
+
+    public function testDisjointGroupsCanNestOnTheSameMatrixField(): void
+    {
+        [$cards, $field] = $this->services();
+        $this->view->on(View::EVENT_BEFORE_RENDER_TEMPLATE, static function (TemplateEvent $event) use ($cards): void {
+            if (str_contains($event->template, 'items/items--services')) {
+                $event->variables['lastCard'] = $cards[2];
+            }
+        });
+        $render = '{% set weave = weave.theme("forest") %}{{ weave.items(rows, field) }}';
+        $single = $this->view->renderString($render, ['rows' => [$cards[2]], 'field' => $field]);
+        self::assertStringContainsString('Three', $single);
+        $html = $this->view->renderString($render, ['rows' => array_slice($cards, 0, 2), 'field' => $field]);
+        self::assertMatchesRegularExpression('/Three.*One.*Two/s', $html);
+        self::assertSame(3, substr_count($html, 'class="item--services"'));
+    }
+
+    public function testSameEntryCanDelegateToAnotherTheme(): void
+    {
+        $entry = $this->entry('samplePage', 'home');
+        $entry->setFieldValue('heading', 'Delegated');
+        $html = $this->view->renderString('{{ weave.theme("forest").view(entry) }}', compact('entry'));
+        self::assertStringContainsString('Delegated', $html);
+    }
+
+    public function testDelegationBackToTheOriginalThemeIsStillACycle(): void
+    {
+        $entry = $this->entry('samplePage', 'home');
+        $this->assertCycle('{{ weave.view(entry, "relay") }}', compact('entry'), 'entry--home--relay');
+    }
+
+    public function testLocalizedEntryKeepsHostThemeAndHasItsOwnRenderIdentity(): void
+    {
+        $entry = Entry::find()->section('home')->site('default')->status(null)->one();
+        self::assertInstanceOf(Entry::class, $entry);
+        $template = '{{ weave.theme("forest").view(entry, "localized") }}';
+        $html = $this->view->renderString($template, compact('entry'));
+        self::assertStringContainsString('default:/themes/forest/logo.svg', $html);
+        self::assertStringContainsString('secondary:/themes/forest/logo.svg', $html);
+    }
+
+    public function testTrueCycleFailsAndStackUnwindsForSiblings(): void
+    {
+        $entry = $this->entry('samplePage', 'home');
+        $this->assertCycle('{{ weave.theme("forest").view(entry, "cycle") }}', compact('entry'), 'entry--home--cycle');
+        $html = $this->view->renderString('{{ weave.view([entry, entry]) }}', compact('entry'));
+        self::assertSame(2, substr_count($html, 'entry--home'));
+    }
+
+    public function testFieldRecursion(): void
+    {
+        $entry = $this->entry('samplePage', 'home');
+        $entry->setFieldValue('heading', 'Headline');
+        $this->assertCycle('{{ weave.theme("forest").field(entry, "heading") }}', compact('entry'), 'field--heading');
+        $html = $this->view->renderString('{{ weave.field(entry, "heading") }}', compact('entry'));
+        self::assertStringContainsString('Headline', $html);
+    }
+
+    public function testCollectionAcceptsSinglePassInputAndEmptySubsets(): void
+    {
+        [$cards, $field] = $this->services();
+        $rows = (static function () use ($cards) {
+            yield from $cards;
+        })();
+        $template = '{{ weave.items(rows, field) }}';
+        $html = $this->view->renderString($template, compact('rows', 'field'));
+        self::assertMatchesRegularExpression('/One.*Two.*Three/s', $html);
+        self::assertSame('', $this->view->renderString($template, ['rows' => [], 'field' => $field]));
+        self::assertSame($html, $this->view->renderString($template, ['rows' => $cards, 'field' => $field]));
+    }
+
+    /** @param list<int> $indices */
+    #[TestWith([[1, 2], '/Two.*Three.*One.*Two/s'])]
+    #[TestWith([[1, 0], '/Two.*One.*One.*Two/s'])]
+    #[TestWith([[0], '/One.*One.*Two/s'])]
+    #[TestWith([[0, 1, 1], '/One.*Two.*Two.*One.*Two/s'])]
+    public function testNestedCollectionKeepsOrderAndMultiplicity(array $indices, string $expected): void
+    {
+        [$cards, $field] = $this->services();
+        $nested = array_map(static fn(int $index): Entry => $cards[$index], $indices);
+        $this->view->on(
+            View::EVENT_BEFORE_RENDER_TEMPLATE,
+            static function (TemplateEvent $event) use (&$nested): void {
+                if (str_contains($event->template, 'items/items--services--nested')) {
+                    $event->variables['nested'] = $nested;
+                    $nested = [];
+                }
+            }
+        );
+        $template = '{{ weave.theme("forest").items(rows, field, "nested") }}';
+        $html = $this->view->renderString($template, ['rows' => array_slice($cards, 0, 2), 'field' => $field]);
+        self::assertMatchesRegularExpression($expected, $html);
+    }
+
+    public function testCollectionCycleWithReloadedMembers(): void
+    {
+        $page = Entry::find()->section('showcase')->status(null)->one();
+        self::assertInstanceOf(Entry::class, $page);
+        $page->setFieldValue('blocks', ['new1' => ['type' => 'serviceGrid', 'fields' => [
+            'services' => ['new1' => ['type' => 'service', 'fields' => ['cardTitle' => 'Saved']]],
+        ]]]);
+        self::assertTrue($this->app->getElements()->saveElement($page), implode(', ', $page->getFirstErrors()));
+        $grid = Entry::find()->type('serviceGrid')->status(null)->one();
+        self::assertInstanceOf(Entry::class, $grid);
+        $field = $grid->getFieldLayout()?->getFieldByHandle('services');
+        self::assertNotNull($field);
+        $rows = $grid->getFieldValue('services')->all();
+        self::assertCount(1, $rows);
+        $reloaded = Entry::find()->id($rows[0]->id)->status(null)->all();
+        self::assertCount(1, $reloaded);
+        self::assertNotSame($rows[0], $reloaded[0]);
+        $this->view->on(
+            View::EVENT_BEFORE_RENDER_TEMPLATE,
+            static function (TemplateEvent $event) use ($reloaded): void {
+                if (str_contains($event->template, 'items/items--services--cycle')) {
+                    $event->variables['reloaded'] = $reloaded;
+                    $event->variables['field'] = clone $event->variables['field'];
+                }
+            }
+        );
+        $template = '{{ weave.theme("forest").items(rows, field, "cycle") }}';
+        $this->assertCycle($template, compact('rows', 'field'), 'items--services--cycle');
+    }
+
+    public function testEditorVisibilityAndExplicitPublicationSelectionAreIndependent(): void
+    {
+        $entry = $this->entry('samplePage', 'home');
+        $entry->setFieldValues(['introText' => 'Stored', 'editorNote' => 'Private']);
+        $layout = $entry->getFieldLayout();
+        self::assertNotNull($layout);
+        foreach ($layout->getCustomFieldElements() as $item) {
+            if ($item->getField()->handle === 'introText') {
+                $item->on(
+                    $item::EVENT_DEFINE_SHOW_IN_FORM,
+                    static function (DefineShowFieldLayoutComponentInFormEvent $event): void {
+                        $event->showInForm = false;
+                    }
+                );
+            }
+        }
+        self::assertNotContains('introText', array_column($layout->getVisibleCustomFields($entry), 'handle'));
+        $html = $this->view->renderString('{{ weave.fields(entry) }}', compact('entry'));
+        self::assertStringContainsString('Stored', $html);
+        self::assertStringNotContainsString('Private', $html);
+        $without = '{{ weave.fields(entry, {without: ["introText"]}) }}';
+        self::assertSame('', trim($this->view->renderString($without, compact('entry'))));
+    }
+
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function testEmptyCardsLeaveNoListItem(bool $mixed): void
+    {
+        [$cards, $field] = $this->services();
+        $cards[0]->setFieldValue('cardTitle', '');
+        $rows = array_slice($cards, 0, $mixed ? 2 : 1);
+        $html = $this->view->renderString('{{ weave.items(rows, field) }}', compact('rows', 'field'));
+        if (!$mixed) {
+            self::assertSame('', $html);
+            return;
+        }
+        self::assertStringContainsString('Two', $html);
+        self::assertSame(1, substr_count($html, '<li '));
+    }
+
+    public function testEmptyCardsSuppressTheIndividualItemAndEnclosingMatrixField(): void
+    {
+        [$cards, $field, $grid] = $this->services();
+        $matrix = '{{ weave.field(grid, "services") }}';
+        self::assertStringContainsString('field--services', $this->view->renderString($matrix, compact('grid')));
+        foreach ($cards as $card) {
+            $card->setFieldValue('cardTitle', '');
+        }
+        $single = '{{ weave.item(card, field) }}';
+        self::assertSame('', $this->view->renderString($single, ['card' => $cards[0], 'field' => $field]));
+        self::assertSame('', $this->view->renderString($matrix, compact('grid')));
+    }
+
+    public function testItemOverrideKeepsDecorativeMarkupAndDropsWhitespace(): void
+    {
+        [$cards, $field] = $this->services();
+        $cards[0]->setFieldValue('cardTitle', '');
+        $template = '{{ weave.items(cards, field, "decorative") }}';
+        $html = $this->view->renderString($template, compact('cards', 'field'));
+        self::assertSame(1, substr_count($html, '<li '));
+        self::assertSame(1, substr_count($html, 'class="item--services--decorative"'));
+        self::assertStringContainsString('<span aria-hidden="true"></span>', $html);
+    }
+}

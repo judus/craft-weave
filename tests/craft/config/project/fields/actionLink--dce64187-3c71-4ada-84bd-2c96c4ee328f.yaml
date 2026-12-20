@@ -1,0 +1,17 @@
+columnSuffix: null
+handle: actionLink
+instructions: null
+name: 'Action link'
+searchable: false
+settings:
+  fullGraphqlData: true
+  maxLength: 255
+  showLabelField: true
+  types:
+    - entry
+    - url
+tip: null
+translationKeyFormat: null
+translationMethod: none
+type: craft\fields\Link
+warning: null

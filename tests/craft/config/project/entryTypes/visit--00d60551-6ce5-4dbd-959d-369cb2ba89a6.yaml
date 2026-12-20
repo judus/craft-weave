@@ -1,0 +1,43 @@
+allowLineBreaksInTitles: false
+color: null
+description: null
+fieldLayouts:
+  7a97b5b3-676c-467c-a54a-2524929a09da:
+    cardThumbAlignment: end
+    tabs:
+      -
+        elementCondition: null
+        elements:
+          -
+            dateAdded: null
+            editCondition: null
+            elementCondition: null
+            elementEditCondition: null
+            fieldUid: b1bcc159-e2ab-4a8f-b8a6-4b70b72bcb50 # Visit details
+            handle: null
+            instructions: null
+            label: null
+            oldFieldUid: null
+            required: false
+            tip: null
+            type: craft\fieldlayoutelements\CustomField
+            uid: 1d799541-f165-46dc-b95b-e13accc082a2
+            userCondition: null
+            warning: null
+            width: 100
+        name: Content
+        uid: 2d082ccb-09e1-439c-9d00-d0d8e08250a5
+        userCondition: null
+    thumbFieldKey: null
+handle: visit
+hasTitleField: false
+icon: null
+name: Visit
+showSlugField: true
+showStatusField: true
+slugTranslationKeyFormat: null
+slugTranslationMethod: site
+titleFormat: Visit
+titleTranslationKeyFormat: null
+titleTranslationMethod: site
+uiLabelFormat: '{title}'

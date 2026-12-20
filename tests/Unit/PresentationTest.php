@@ -2,17 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Maduser\Craft\Weave\Tests;
+namespace Maduser\Craft\Weave\Tests\Unit;
 
 use InvalidArgumentException;
 use Maduser\Craft\Weave\Presentation;
+use Maduser\Craft\Weave\PresentationName;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 final class PresentationTest extends TestCase
 {
     public function testNamesSurviveGenericFallback(): void
     {
-        $block = Presentation::block('contentColumns', 'twoUp');
+        $block = Presentation::block('contentColumns', PresentationName::variant('twoUp'));
         self::assertSame('block--content-columns--two-up', $block->className);
         self::assertSame([
             'blocks/block--content-columns--two-up',
@@ -20,7 +22,7 @@ final class PresentationTest extends TestCase
             'blocks/block',
         ], $block->candidates);
 
-        $asset = Presentation::asset('image', 'coverImage');
+        $asset = Presentation::asset('image', PresentationName::variant('coverImage'));
         self::assertSame('asset--image--cover-image', $asset->className);
         self::assertSame(
             ['assets/asset--image--cover-image', 'assets/asset--image', 'assets/asset'],
@@ -31,7 +33,7 @@ final class PresentationTest extends TestCase
 
     public function testWrapperAndItemHaveIndependentResolutionChains(): void
     {
-        $list = Presentation::collection('serviceLinks', 'firstRow');
+        $list = Presentation::collection('serviceLinks', PresentationName::variant('firstRow'));
         self::assertSame('service-links', $list->name);
         self::assertSame('first-row', $list->variant);
         self::assertSame('items--service-links--first-row', $list->className);
@@ -44,7 +46,7 @@ final class PresentationTest extends TestCase
             'items/item--service-links--first-row',
             'items/item--service-links',
             'items/item',
-        ], Presentation::item('serviceLinks', 'firstRow')->candidates);
+        ], Presentation::item('serviceLinks', PresentationName::variant('firstRow'))->candidates);
         self::assertSame(
             ['items/items--service-links', 'items/items'],
             Presentation::collection('serviceLinks')->candidates
@@ -53,7 +55,8 @@ final class PresentationTest extends TestCase
 
     public function testNamedViewsAreStrict(): void
     {
-        self::assertSame(['entries/entry--employee--card'], Presentation::entry('employee', 'card')->candidates);
+        $card = Presentation::entry('employee', PresentationName::variant('card'));
+        self::assertSame(['entries/entry--employee--card'], $card->candidates);
         self::assertSame(
             ['entries/entry--employee', 'entries/entry'],
             Presentation::entry('employee', null)->candidates
@@ -70,9 +73,23 @@ final class PresentationTest extends TestCase
         ], Presentation::field('Matrix', 'blocks')->candidates);
     }
 
-    public function testDisallowsTemplatePathsInVariant(): void
+    #[TestWith(['../other'])]
+    #[TestWith([''])]
+    #[TestWith([' '])]
+    #[TestWith(['___'])]
+    #[TestWith(['bad--name'])]
+    #[TestWith(['name.twig'])]
+    public function testInvalidVariantNamesAreRejected(string $input): void
     {
         $this->expectException(InvalidArgumentException::class);
-        Presentation::entry('person', '../other');
+        $this->expectExceptionMessage('variant');
+        PresentationName::variant($input);
+    }
+
+    public function testOnlyNullOmitsTheVariant(): void
+    {
+        self::assertNull(PresentationName::variant(null));
+        self::assertSame('0', PresentationName::variant('0')?->value);
+        self::assertSame('cover-image', PresentationName::variant('cover_image')?->value);
     }
 }

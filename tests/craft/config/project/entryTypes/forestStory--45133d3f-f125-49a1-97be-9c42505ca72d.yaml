@@ -1,0 +1,77 @@
+allowLineBreaksInTitles: false
+color: null
+description: null
+fieldLayouts:
+  d74fb032-f668-4e41-984f-55cee6d95384:
+    cardThumbAlignment: end
+    tabs:
+      -
+        elementCondition: null
+        elements:
+          -
+            dateAdded: null
+            editCondition: null
+            elementCondition: null
+            elementEditCondition: null
+            fieldUid: a15f19cb-aeca-41ac-a082-ef9c836ab065 # Cover image
+            handle: null
+            instructions: null
+            label: null
+            oldFieldUid: null
+            required: false
+            tip: null
+            type: craft\fieldlayoutelements\CustomField
+            uid: de48008c-c211-4ab5-bfc6-aa067b22a3eb
+            userCondition: null
+            warning: null
+            width: 100
+          -
+            dateAdded: null
+            editCondition: null
+            elementCondition: null
+            elementEditCondition: null
+            fieldUid: 1c220b34-3daf-47e7-9173-f59bc85acf2a # Section heading
+            handle: null
+            instructions: null
+            label: null
+            oldFieldUid: null
+            required: false
+            tip: null
+            type: craft\fieldlayoutelements\CustomField
+            uid: fbc381d4-ac0d-4e42-a767-26929bfa317e
+            userCondition: null
+            warning: null
+            width: 100
+          -
+            dateAdded: null
+            editCondition: null
+            elementCondition: null
+            elementEditCondition: null
+            fieldUid: fce92918-5a52-4175-90e3-3a237fe1b94a # Introduction
+            handle: null
+            instructions: null
+            label: null
+            oldFieldUid: null
+            required: false
+            tip: null
+            type: craft\fieldlayoutelements\CustomField
+            uid: d47b70df-405f-428c-bd82-9dd910550ca7
+            userCondition: null
+            warning: null
+            width: 100
+        name: Content
+        uid: 1d392f98-6820-470f-b765-c55809cf26a6
+        userCondition: null
+    thumbFieldKey: null
+handle: forestStory
+hasTitleField: false
+icon: null
+name: 'Forest story'
+showSlugField: true
+showStatusField: true
+slugTranslationKeyFormat: null
+slugTranslationMethod: site
+titleFormat: 'Forest story'
+titleTranslationKeyFormat: null
+titleTranslationMethod: site
+uiLabelFormat: '{title}'

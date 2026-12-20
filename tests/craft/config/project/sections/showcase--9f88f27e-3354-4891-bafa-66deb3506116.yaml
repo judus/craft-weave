@@ -1,0 +1,26 @@
+defaultPlacement: end
+enableVersioning: true
+entryTypes:
+  -
+    uid: c088d55f-4057-403e-9525-309d2e3ca548 # Showcase page
+handle: showcase
+maxAuthors: 1
+minAuthors: 1
+name: Showcase
+previewTargets:
+  -
+    label: 'Primary entry page'
+    urlFormat: '{url}'
+propagationMethod: all
+siteSettings:
+  197ca605-a266-4dd6-b8ca-6d56e7fc62dc: # Weave Fixtures
+    enabledByDefault: true
+    hasUrls: true
+    template: showcase.twig
+    uriFormat: showcase
+  7838051a-10c2-4c62-8374-aa4de0356d31:
+    enabledByDefault: true
+    hasUrls: true
+    template: index.twig
+    uriFormat: showcase
+type: single

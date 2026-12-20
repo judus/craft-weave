@@ -27,7 +27,9 @@ The generic entry template emits an article and calls `weave.fields(entry)`. In 
 | `weave.asset(entry.coverImage, 'hero')` | First asset, or an individual Asset |
 | `weave.assets(entry.gallery, 'tile')` | Each asset in order |
 
-The plural operations and `view()` accept a query, eager-loaded collection, array or null. The entry renderers also accept one entry. Pass a single entry to `item()`. Variants are optional. A variant identifies a presentation. Its template can choose transforms, image sizes and loading behavior.
+Pass a query, eager-loaded collection, array or other iterable to `view()`, `blocks()`, `items()`, `asset()` or `assets()`. All five render nothing for `null` or an empty iterable. The first three also accept one entry. Pass exactly one entry to `item()`. Both `item()` and `items()` require the field that identifies the collection.
+
+Omit the variant or pass `null` for the default presentation. Weave normalizes variant names to kebab case, so `coverImage`, `cover_image` and `cover-image` select the same presentation. Its template can choose transforms, image sizes and loading behavior. Weave validates the name before fetching or iterating content. An empty string or a path such as `cover/image` raises an error even when the content is empty.
 
 ### Field selection
 
@@ -65,7 +67,7 @@ Each entry, block and item template receives the native `entry`. An item also re
 
 ```twig
 {# blocks/block--forest-story.twig #}
-{% extends '_weave/blocks/block' %}
+{% extends '@weave/weave/blocks/block.twig' %}
 {% block content %}
     {{ weave.field(entry, 'coverImage') }}
     <div class="story">{{ weave.fields(entry, { without: ['coverImage'] }) }}</div>
@@ -74,7 +76,7 @@ Each entry, block and item template receives the native `entry`. An item also re
 
 ```twig
 {# fields/field--related-pages.twig #}
-{% extends '_weave/fields/_base' %}
+{% extends '@weave/weave/fields/_base.twig' %}
 {% block content %}
     {{ weave.view(value, 'teaser') }}
 {% endblock %}
@@ -89,7 +91,11 @@ The base field wrapper suppresses empty output. For a different root tag, write 
 
 ### Collections and individual items
 
-A collection and its items resolve independently. For a Matrix field called `services`, the bundled templates emit `items--services` on the list and `item--services` on each card. Calling `weave.items(value, field, 'compact')` requests the compact variant of both. To change only the container, add this template.
+A collection and its items resolve independently. For a Matrix field called `services`, the bundled templates emit `items--services` on the list and `item--services` on each card. Calling `weave.items(value, field, 'compact')` requests the compact variant of both.
+
+The bundled item template renders its `content` block once. If the result is empty or whitespace, `weave.item()` returns no markup and `weave.items()` omits that card. If every card is empty, the list disappears too. A custom block can still render an icon or other markup for an entry with no public field values.
+
+To change only the container, add this template.
 
 ```twig
 {# items/items--services.twig #}
@@ -124,7 +130,7 @@ The resolved field type selects templates. The effective layout handle determine
 
 A handle override such as `fields/field--link.twig` applies to **any** field named `link`. A type default such as `fields/types/link.twig` applies to Link fields regardless of handle, unless a more specific template wins. Use a type-and-handle override when two layouts reuse the same handle for different kinds of data.
 
-When updating an earlier checkout, move type defaults to `fields/types/<type>.twig` and update any explicit Twig references such as `_weave/fields/types/plain-text`. Keep handle and type-and-handle filenames unchanged.
+When updating an earlier checkout, move type defaults to `fields/types/<type>.twig` and update any explicit Twig references such as `@weave/weave/fields/types/plain-text.twig`. Keep handle and type-and-handle filenames unchanged.
 
 Project `fieldTypes` mappings override package registrations, then built-ins. CKEditor is the sole built-in alias. Other classes default to their kebab-case short name. An unregistered class named `Field` raises a configuration error. Aliases must be kebab-case. Different classes can share an identity when they expose compatible values.
 
@@ -146,9 +152,25 @@ Event::on(
 
 Each listener registers separately so conflicting identities for one class at the same priority raise an error, even when the project also overrides that class. As with any PHP map, identical literal keys in a single config array collapse before Weave receives the array.
 
+## Configuration
+
+Weave works without a `config/weave.php` file. When you need overrides, return an array with any of these case-sensitive keys.
+
+| Key | Default | Accepted value |
+| --- | --- | --- |
+| `contentTab` | `'Content'` | Nonblank tab name used by `weave.fields()` |
+| `hints` | `false` | PHP boolean. Hints also require Craft dev mode |
+| `defaultTheme` | `'default'` | Handle of a registered theme |
+| `sources` | `[]` | Map of source handles to options. An empty map enables the implicit default theme |
+| `fieldTypes` | `[]` | Map of PHP field class names to kebab-case aliases |
+
+Craft selects the active environment and merges its file settings with stored plugin settings. Weave checks the resulting keys and PHP types before Craft casts values. A typo such as `defualtTheme`, an obsolete key such as `templateRoots`, or a string such as `'false'` for `hints` stops startup. Check both `config/weave.php` and stored project settings when tracking down a reported key.
+
+Each source accepts `path`, `publicUrl`, `extends` and `uses`. Nested errors identify the option, for example `sources.forest.uses[0]`. Fix the referenced source or alias before retrying.
+
 ## Themes and sources
 
-A source is a directory with a private `templates/` subdirectory. A theme selects a source and its ordered dependencies for one rendering. With no configuration, place overrides in `themes/default/templates/`. The plugin supplies the final fallback under `_weave`. Craft keeps its entry points in `templates/`.
+A source is a directory with a private `templates/` subdirectory. A theme selects a source and its ordered dependencies for one rendering. With no configuration, place overrides in `themes/default/templates/`. The plugin supplies the final fallback in the `weave` source. Craft keeps its entry points in `templates/`.
 
 For example, use this layout for a shared design and a forest site.
 
@@ -214,12 +236,12 @@ For an embedded design, limit the scope with Twig.
 
 Nested Weave renders receive the same renderer, even for entries from another site. Ordinary includes inherit Twig context. Pass `weave` explicitly to macros and isolated includes, for example `{% include weave.template('layout/nav') with { weave: weave } only %}`. A local scope never mutates the global default.
 
-- `weave.template('layout/html')` resolves an exact name in the active order. It does no presentation fallback.
+- `weave.template('layout/html')` takes a logical path without the extension and returns the first matching explicit reference in the active order. It does no presentation fallback.
 - `weave.parentTemplate()` continues the same filename after the declaring source. A missing implementation raises an error. Twig's `parent()` renders the inherited block.
-- `{% include '_news/components/byline' %}` targets one registered source directly. Explicit source names are private to site Twig. Keep these namespaces clear of other project templates.
+- `{% include '@weave/news/components/byline.twig' %}` targets one registered source directly. Explicit references require the full filename, including `.twig`. The `@weave/` namespace is reserved for site Twig. A miss there never searches the Craft templates directory.
 - Use the canonical `weave` variable for `parentTemplate()` and implicit `sourceUrl()`. A Twig node visitor binds the declaring file during compilation. Calls through a different variable cannot infer that file.
 
-Weave loads Twig and SVG files through the site Twig loader. Craft's public template routing and native partials are unchanged. Clear compiled templates after changing source registrations or updating the plugin.
+Weave loads only `.twig` templates. Store inline SVG markup in a Twig template like `icons/logo.twig`. Ordinary names such as `_default/layout/styles` go to Craft, including site-specific partials. Weave does not register public template routes. Clear compiled templates after changing source registrations or updating the plugin.
 
 ### Frontend assets
 
@@ -245,10 +267,35 @@ Include that file with `{% include weave.template('layout/styles') %}`. Omit the
 
 ## Debugging
 
-Set `hints` to true in development to see missed paths, the winning template and the suggested override in HTML comments. Hints require Craft dev mode and contain logical template names only. The shared render stack checks element and presentation identity across theme changes and reports the active chain on recursion.
+Set `hints` to true in development to see missed paths, the winning template and the suggested override in HTML comments. Hints require Craft dev mode and contain logical template names only. A circular render reports the active chain, including the theme and element IDs. For example, a forest theme may delegate a view to the default theme. If that view calls back into the same forest view for the same entry, Weave stops at the return call.
+
+A request includes the active theme, presentation family, normalized name, field type and variant where applicable. Saved elements use their Craft ID and site ID. Unsaved elements use the object instance and site. A field, item or collection also identifies its field layout instance. The winning template and CSS class have no effect on cycle detection.
+
+For collections, the ordered input matters. A wrapper for cards A and B can render B and C through the same field. Returning to A and B while the original wrapper is active is a cycle, even if Craft fetched fresh copies. Order and repetitions count. Weave reads an iterable once and keeps the Twig `items` variable as rendered markup. Siblings can reuse a request after it returns or throws.
 
 ## Development
 
-Use PHP 8.4 with the committed development lockfile. Run `composer install`, then `composer check` for validation, PSR-12, PHPStan and PHPUnit without a database. In the sibling `weave-demo` project, `composer check` adds Craft integration tests with unsaved entries.
+Use PHP 8.4 with Craft’s required PHP extensions and PDO MySQL, Composer 2, Bash, OpenSSL and the MariaDB server and client tools on Linux. No running database service or demo checkout is needed.
 
-The library checkout disables Craft’s installer for itself. The host enables the installer and symlinks the package. Craft 5.12.6 currently requires Yii 2.0.55, which has known advisories. Keep this installation local. No project-wide security exceptions are configured.
+```sh
+composer install
+composer check
+```
+
+The full check validates both manifests, checks the launcher, runs PSR-12 and PHPStan, then runs all four PHPUnit suites. For focused work use the following commands.
+
+| Command | Scope |
+| --- | --- |
+| `composer test:unit` | Plugin contracts, no database |
+| `composer test:twig` | Real Twig with fixture sources, no Craft application |
+| `composer test:integration` | Public Twig API in a two-site Craft project |
+| `composer test:lifecycle` | Install, uninstall and reinstall on blank Craft |
+| `composer test:craft` | Both Craft suites in one temporary MariaDB instance |
+
+The private Composer project in `tests/craft` enables Craft’s installer and symlinks the checkout. Craft commands install its locked dependencies automatically. After changing plugin requirements update the host lock with `composer --working-dir=tests/craft update maduser/craft-weave -W`.
+
+Each Craft run starts a socket-only MariaDB server in a private temporary directory. It installs the requested projects with generated credentials and a clean environment. Each test boots in a separate PHP process with fresh storage. Content writes roll back after each test. The lifecycle suite owns a separate database. The launcher removes both sites and the server on exit. Tests never load a developer’s `.env`.
+
+After `composer test:host`, use a PHPUnit filter to run a subset, for example `bash tests/run-craft Integration --filter RenderingTest`.
+
+Craft 5.12.6 currently requires Yii 2.0.55, which has known advisories. Keep this installation local. No project-wide security exceptions are configured.

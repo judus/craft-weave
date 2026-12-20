@@ -1,0 +1,86 @@
+columnSuffix: null
+handle: visitDetails
+instructions: null
+name: 'Visit details'
+searchable: false
+settings:
+  fieldLayouts:
+    __assoc__:
+      -
+        - 2325dfdf-349b-47f6-aab6-99e828c7e5e4
+        -
+          __assoc__:
+            0:
+              - tabs
+              -
+                -
+                  __assoc__:
+                    0:
+                      - name
+                      - Content
+                    1:
+                      - uid
+                      - 20cc8be3-b0a6-4e87-be64-7300eb1fbef8
+                    4:
+                      - elements
+                      -
+                        -
+                          __assoc__:
+                            0:
+                              - type
+                              - craft\fieldlayoutelements\CustomField
+                            7:
+                              - required
+                              - false
+                            8:
+                              - width
+                              - 100
+                            10:
+                              - uid
+                              - d5a75f96-32b5-4c25-9be8-78f7830c79d4
+                            13:
+                              - fieldUid
+                              - 1c220b34-3daf-47e7-9173-f59bc85acf2a # Section heading
+                        -
+                          __assoc__:
+                            0:
+                              - type
+                              - craft\fieldlayoutelements\CustomField
+                            7:
+                              - required
+                              - false
+                            8:
+                              - width
+                              - 100
+                            10:
+                              - uid
+                              - d8e48d63-42c5-4c29-becf-a20f3d493c21
+                            13:
+                              - fieldUid
+                              - fce92918-5a52-4175-90e3-3a237fe1b94a # Introduction
+                        -
+                          __assoc__:
+                            0:
+                              - type
+                              - craft\fieldlayoutelements\CustomField
+                            7:
+                              - required
+                              - false
+                            8:
+                              - width
+                              - 100
+                            10:
+                              - uid
+                              - b4886ba7-e907-451a-a6eb-0756082f14fb
+                            13:
+                              - fieldUid
+                              - dce64187-3c71-4ada-84bd-2c96c4ee328f # Action link
+            4:
+              - cardThumbAlignment
+              - end
+  viewMode: grouped
+tip: null
+translationKeyFormat: null
+translationMethod: site
+type: craft\fields\ContentBlock
+warning: null

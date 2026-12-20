@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<phpunit bootstrap="vendor/autoload.php" cacheDirectory=".phpunit.cache" failOnWarning="true" failOnRisky="true">
+<phpunit bootstrap="vendor/autoload.php" cacheDirectory=".phpunit.cache" failOnWarning="true" failOnRisky="true" failOnEmptyTestSuite="true">
   <testsuites>
-    <testsuite name="Weave"><directory>tests</directory></testsuite>
+    <testsuite name="Unit"><directory>tests/Unit</directory></testsuite>
+    <testsuite name="Twig"><directory>tests/Twig</directory></testsuite>
   </testsuites>
 </phpunit>

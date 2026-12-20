@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="../Support/bootstrap.php" processIsolation="true" cacheResult="false" failOnWarning="true" failOnRisky="true" failOnEmptyTestSuite="true">
+  <testsuites>
+    <testsuite name="Integration"><directory>../Integration</directory></testsuite>
+    <testsuite name="Lifecycle"><directory>../Lifecycle</directory></testsuite>
+  </testsuites>
+</phpunit>
