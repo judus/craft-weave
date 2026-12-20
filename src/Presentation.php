@@ -26,10 +26,14 @@ final readonly class Presentation
             && $this->variant === $other->variant;
     }
 
-    public static function field(string $type, string $handle): self
+    public static function field(?string $type, string $handle): self
     {
-        $type = PresentationName::handle($type)->value;
         $name = PresentationName::handle($handle)->value;
+        if ($type === null) {
+            return new self('field', $name, "field--$name", ["fields/field--$name", 'fields/field']);
+        }
+
+        $type = PresentationName::handle($type)->value;
         return new self('field', $name, "field--$name", [
             "fields/field--$type--$name",
             "fields/field--$name",

@@ -1,0 +1,10 @@
+{% extends weave.template('fields/_base') %}
+{% block content %}
+    {%- if field.showDate and field.showTime -%}
+        {{ value|datetime('short')|e }}
+    {%- elseif field.showTime -%}
+        {{ value|time('short')|e }}
+    {%- else -%}
+        {{ value|date('short')|e }}
+    {%- endif -%}
+{% endblock %}

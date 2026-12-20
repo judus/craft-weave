@@ -104,6 +104,17 @@ final class TemplatesTest extends TestCase
         }
     }
 
+    public function testAnUnaliasedFieldCanStillUseAHandleOverride(): void
+    {
+        $templates = $this->templates([
+            '@weave/default/fields/field--summary.twig' => 'custom {class}',
+            '@weave/default/fields/types/field.twig' => 'ambiguous',
+            '@weave/weave/fields/field.twig' => '',
+        ]);
+        self::assertSame('custom field--summary', $this->render($templates, Presentation::field(null, 'summary')));
+        self::assertSame('', $this->render($templates, Presentation::field(null, 'other')));
+    }
+
     public function testEmptyProjectOverrideWinsAndEmitsNothing(): void
     {
         $templates = $this->templates([
@@ -159,6 +170,26 @@ final class TemplatesTest extends TestCase
             'asset--image--cover-image',
             $this->render($templates, $request)
         );
+    }
+
+    public function testWrapperAndParentStayDistinctInTheSameBatch(): void
+    {
+        $path = 'fields/_base';
+        $child = '@weave/default/fields/_base.twig';
+        $library = '@weave/studio/fields/_base.twig';
+        $stock = '@weave/weave/fields/_base.twig';
+        $loader = new ArrayLoader([$child => 'project', $stock => 'stock']);
+        $templates = $this->build($this->createStub(View::class), $loader, false);
+        $order = $this->renderer->order;
+        $result = $templates->batch(function () use ($templates, $order, $path, $child, $library, $loader) {
+            $project = $templates->exact($order, $path);
+            $first = $templates->parent($order, $child);
+            $loader->setTemplate($library, 'shared');
+            $second = $templates->parent($order, $child);
+            return new \Twig\Markup("$project|$first|$second", 'UTF-8');
+        });
+        self::assertSame("$child|$stock|$stock", (string)$result);
+        self::assertSame($library, $templates->parent($order, $child));
     }
 
     public function testTemplateChoicesExpireAfterABatchEvenIfTheStreamThrows(): void

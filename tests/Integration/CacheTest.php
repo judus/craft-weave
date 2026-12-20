@@ -101,6 +101,37 @@ final class CacheTest extends CraftTestCase
         self::assertStringStartsWith('3', $render(3));
     }
 
+    public function testRelatedTitlesAreEscapedAndInvalidateEagerLoadedFragments(): void
+    {
+        $home = $this->page('home');
+        $home->setFieldValue('heading', 'Internal body');
+        $this->save($home);
+        $page = $this->page('showcase');
+        $page->setFieldValue('relatedPages', [$home->id]);
+        $this->save($page);
+        $render = function (int $stamp): string {
+            $page = Entry::find()->section('showcase')->status(null)->with(['relatedPages'])->one();
+            self::assertInstanceOf(Entry::class, $page);
+            $related = $page->getFieldValue('relatedPages');
+            self::assertInstanceOf(ElementCollection::class, $related);
+            $entry = $related->first();
+            self::assertInstanceOf(Entry::class, $entry);
+            // This Single has a fixed title format. Exercise escaping on the loaded element.
+            $entry->title = "Title & $stamp";
+            return $this->view->renderString(
+                '{% cache globally using key "titles" %}{{ stamp }}'
+                . '{{ weave.field(page, "relatedPages") }}{% endcache %}',
+                compact('page', 'stamp')
+            );
+        };
+        $first = $render(1);
+        self::assertStringContainsString('Title &amp; 1', $first);
+        self::assertStringNotContainsString('Internal body', $first);
+        self::assertSame($first, $render(2));
+        $this->app->getElements()->invalidateCachesForElement($home);
+        self::assertStringContainsString('Title &amp; 3', $render(3));
+    }
+
     public function testWarmChildPassesEagerLoadedDependenciesToAnotherParent(): void
     {
         $home = $this->page('home');

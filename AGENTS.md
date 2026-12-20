@@ -16,9 +16,13 @@ This is the plugin repository. Its sibling `weave-demo` is a separate, optional 
 - Settings validates input before assignment. Sources owns source order and the private template roots. The active theme comes from the scoped renderer, including cross-site rendering. A shared library and an inherited theme have different lookup rules.
 - SiteTwig couples registration and loader attachment. Its reflection of Craft's existing site Twig environment is version-sensitive. Run the earlier-initialization, recreation and control panel tests on Craft upgrades.
 - TemplateName owns explicit `@weave/source/path.twig` names. Renderer.template accepts an extensionless logical path. A private miss must stay private. Presentation controls candidate specificity and CSS identity. Templates resolves candidates before source order and retains the same result for hints.
-- Cache only successful template decisions for the outer render batch. Source order and the full candidate list are both significant. Never cache rendered content, field visibility, query results or errors. RenderRequest and RenderStack own cycle detection. Keep exception cleanup and mixed-theme tests.
-- Validate variants before touching iterable input. A null optional value yields empty output. Item templates own whether their body has content. Collection wrappers receive nonempty rendered items. No implicit relation rendering, asset transforms or editor-specific defaults.
+- Cache only successful template decisions for the outer render batch. Source order, the full candidate list and the parent starting offset are significant. Never cache rendered content, field visibility, query results or errors. RenderRequest and RenderStack own cycle detection. Keep exception cleanup and mixed-theme tests.
+- Validate variants before touching iterable input. A null optional value yields empty output. Item templates own whether their body has content. Collection wrappers receive nonempty rendered items. Render only escaped titles for Entries, Tags and Categories. Keep asset transforms in themes. The CKEditor template uses its native markup without a hard dependency.
 - The seeded demo proves ordinary and eager-loaded rendering. Preserve project ownership of queries. Banshee is an optional independent consumer. Production data and external backups are unnecessary for this suite.
+
+## Stock templates
+
+Use a project theme directly over Weave by default. An optional base theme is an inherited source using `extends`. Keep layout semantics and reusable components in themes. Built-in structural wrappers are flat classed divs. Resolve field wrappers with `weave.template('fields/_base')` so a theme can replace them. The generic field template intentionally renders nothing, including for Users, Addresses and JSON. Preserve handle overrides for ambiguous classes. Never mask errors in chosen templates. Keep the unwrapped Matrix stream, strict named views and empty item suppression. Exercise both direct and inherited use in the isolated Craft suite.
 
 ## Distribution boundary
 

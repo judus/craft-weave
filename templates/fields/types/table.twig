@@ -1,0 +1,36 @@
+{% extends weave.template('fields/_base') %}
+{% block content %}
+    {%- if value -%}
+        <table>
+            {% if field.columns|filter(column => column.heading ?? '') %}
+                <thead><tr>
+                    {% for column in field.columns %}<th scope="col">{{ (column.heading ?? '')|t('site')|e }}</th>{% endfor %}
+                </tr></thead>
+            {% endif %}
+            <tbody>
+                {% for row in value %}
+                    <tr>
+                        {% for key, column in field.columns %}
+                            {% set cell = row[key] ?? null %}
+                            <td>
+                                {%- if cell is not null and cell is not same as('') -%}
+                                    {%- if column.type == 'date' -%}
+                                        {{ cell|date('short')|e }}
+                                    {%- elseif column.type == 'time' -%}
+                                        {{ cell|time('short')|e }}
+                                    {%- elseif column.type == 'color' -%}
+                                        {{ cell.hex|e }}
+                                    {%- elseif column.type in ['checkbox', 'lightswitch'] -%}
+                                        {{ (cell ? 'Yes' : 'No')|t('site')|e }}
+                                    {%- else -%}
+                                        {{ cell|e }}
+                                    {%- endif -%}
+                                {%- endif -%}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {%- endif -%}
+{% endblock %}

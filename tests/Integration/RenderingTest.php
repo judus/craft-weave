@@ -8,9 +8,14 @@ use craft\base\FieldInterface;
 use craft\elements\Entry;
 use craft\events\DefineShowFieldLayoutComponentInFormEvent;
 use craft\events\TemplateEvent;
+use craft\fields\Matrix;
 use craft\web\View;
+use Maduser\Craft\Weave\FieldTypes;
+use Maduser\Craft\Weave\RegisterFieldTypesEvent;
 use Maduser\Craft\Weave\Tests\Support\CraftTestCase;
 use PHPUnit\Framework\Attributes\TestWith;
+use Twig\Error\RuntimeError;
+use yii\base\Event;
 
 final class RenderingTest extends CraftTestCase
 {
@@ -35,6 +40,28 @@ final class RenderingTest extends CraftTestCase
         return [$cards, $field, $grid];
     }
 
+    #[TestWith(['custom-grid'])]
+    #[TestWith(['broken'])]
+    public function testOnlyAnAbsentFieldPresentationIsSkipped(string $type): void
+    {
+        $register = static function (RegisterFieldTypesEvent $event) use ($type): void {
+            $event->register(Matrix::class, $type);
+        };
+        Event::on(FieldTypes::class, FieldTypes::EVENT_REGISTER_FIELD_TYPES, $register);
+        try {
+            [, , $grid] = $this->services();
+            self::assertFalse($grid->isFieldEmpty('services'));
+            if ($type === 'broken') {
+                $this->expectException(RuntimeError::class);
+                $this->expectExceptionMessage('missing-part');
+            }
+            $html = $this->view->renderString('{{ weave.fields(grid) }}', compact('grid'));
+            self::assertSame('<div class="field--grid-heading">Choices</div>', trim($html));
+        } finally {
+            Event::off(FieldTypes::class, FieldTypes::EVENT_REGISTER_FIELD_TYPES, $register);
+        }
+    }
+
     public function testNestedMatrixHonoursLayoutHandleAndVariant(): void
     {
         $page = $this->entry('showcasePage', 'showcase');
@@ -55,6 +82,36 @@ final class RenderingTest extends CraftTestCase
         foreach ($expected as $part) {
             self::assertStringContainsString($part, $html);
         }
+    }
+
+    public function testStockWrappersAreNeutralAndContainOnlyRequestedLevels(): void
+    {
+        $page = $this->entry('showcasePage', 'showcase');
+        $page->setFieldValue('blocks', ['new1' => ['type' => 'serviceGrid', 'fields' => [
+            'services' => ['new1' => ['type' => 'service', 'fields' => ['cardTitle' => 'A & B']]],
+        ]]]);
+
+        $html = $this->view->renderString('{{ weave.view(page) }}', compact('page'));
+        self::assertSame(
+            '<div class="entry--showcase"><div class="block--service-grid">'
+            . '<div class="field--services"><div class="items--services">'
+            . '<div class="item--services"><div class="field--card-title">A &amp; B</div>'
+            . '</div></div></div></div></div>',
+            preg_replace('/>\s+</', '><', trim($html))
+        );
+    }
+
+    public function testStockFieldContentUsesTheActiveThemesWrapper(): void
+    {
+        $entry = $this->entry('samplePage', 'home');
+        $entry->setFieldValue('introText', 'A & B');
+        $html = $this->view->renderString(
+            '{{ weave.theme("forest").field(entry, "introText") }}{{ weave.field(entry, "introText") }}',
+            compact('entry')
+        );
+        self::assertSame(1, substr_count($html, 'data-skin="forest"'));
+        self::assertSame(2, substr_count($html, 'class="field--intro-text"'));
+        self::assertSame(2, substr_count($html, 'A &amp; B'));
     }
 
     public function testDisjointGroupsCanNestOnTheSameMatrixField(): void
@@ -223,7 +280,7 @@ final class RenderingTest extends CraftTestCase
 
     #[TestWith([false])]
     #[TestWith([true])]
-    public function testEmptyCardsLeaveNoListItem(bool $mixed): void
+    public function testEmptyCardsLeaveNoItemWrapper(bool $mixed): void
     {
         [$cards, $field] = $this->services();
         $cards[0]->setFieldValue('cardTitle', '');
@@ -234,7 +291,7 @@ final class RenderingTest extends CraftTestCase
             return;
         }
         self::assertStringContainsString('Two', $html);
-        self::assertSame(1, substr_count($html, '<li '));
+        self::assertSame(1, substr_count($html, '<div class="item--services'));
     }
 
     public function testEmptyCardsSuppressTheIndividualItemAndEnclosingMatrixField(): void
@@ -256,7 +313,7 @@ final class RenderingTest extends CraftTestCase
         $cards[0]->setFieldValue('cardTitle', '');
         $template = '{{ weave.items(cards, field, "decorative") }}';
         $html = $this->view->renderString($template, compact('cards', 'field'));
-        self::assertSame(1, substr_count($html, '<li '));
+        self::assertSame(1, substr_count($html, '<div class="item--services'));
         self::assertSame(1, substr_count($html, 'class="item--services--decorative"'));
         self::assertStringContainsString('<span aria-hidden="true"></span>', $html);
     }

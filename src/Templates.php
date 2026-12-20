@@ -9,6 +9,7 @@ use LogicException;
 use RuntimeException;
 use Twig\Loader\LoaderInterface;
 use Twig\Markup;
+use yii\BaseYii;
 
 final class Templates
 {
@@ -63,13 +64,24 @@ final class Templates
      */
     private function resolve(array $order, array $candidates, int $start = 0): TemplateResolution
     {
+        // Presentation, exact and parent lookups share one batch. A parent skips earlier sources.
+        if ($this->resolutions !== null) {
+            $key = serialize([$order, $candidates, $start]);
+            if (isset($this->resolutions[$key])) {
+                return $this->resolutions[$key];
+            }
+        }
         $misses = [];
         $sources = array_slice($order, $start);
         foreach ($candidates as $candidate) {
             foreach ($sources as $source) {
                 $name = TemplateName::inSource($source, $candidate);
                 if ($this->loader->exists((string)$name)) {
-                    return new TemplateResolution($misses[0] ?? $name, $name, $misses);
+                    $resolution = new TemplateResolution($misses[0] ?? $name, $name, $misses);
+                    if (isset($key)) {
+                        $this->resolutions[$key] = $resolution;
+                    }
+                    return $resolution;
                 }
                 $misses[] = $name;
             }
@@ -83,20 +95,13 @@ final class Templates
         $presentation = $request->presentation;
         $variables['weave'] = $request->renderer;
         $variables['variant'] = $presentation->variant;
-        if ($presentation->type !== null) {
+        if ($presentation->family === 'field') {
             $variables['type'] = $presentation->type;
         }
         $variables['name'] = $presentation->name;
         $variables['className'] = $presentation->className;
         $variables['attributes'] = ['class' => [$presentation->className]];
-        $order = $request->renderer->order;
-        $candidates = $presentation->candidates;
-        if ($this->resolutions === null) {
-            $resolution = $this->resolve($order, $candidates);
-        } else {
-            $key = serialize([$order, $candidates]);
-            $resolution = $this->resolutions[$key] ??= $this->resolve($order, $candidates);
-        }
+        $resolution = $this->resolve($request->renderer->order, $presentation->candidates);
         $html = $this->stack->render(
             $request,
             fn(): string => $this->view->renderTemplate(
@@ -105,8 +110,13 @@ final class Templates
                 View::TEMPLATE_MODE_SITE
             )
         );
-        if ($this->hints && trim($html) !== '') {
-            $html = $resolution->hint() . $html;
+        if ($this->hints) {
+            if (trim($html) === '') {
+                // HTML comments would turn an empty item into a visible card.
+                BaseYii::debug($resolution->hint(), __METHOD__);
+            } else {
+                $html = $resolution->hint() . $html;
+            }
         }
         return new Markup($html, 'UTF-8');
     }

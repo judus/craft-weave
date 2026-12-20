@@ -12,7 +12,7 @@ Give the entry type a tab called **Content**. Add plain text fields and a Matrix
 {{ weave.view(entry) }}
 ```
 
-The generic entry template emits an article and calls `weave.fields(entry)`. In a page with its own layout you can call that helper directly. Weave leaves ordinary Craft partials, `entry.render()` and the native `{% render %}` tag alone.
+The generic entry template emits a single classed `div` and calls `weave.fields(entry)`. In a page with its own layout you can call that helper directly. Weave leaves ordinary Craft partials, `entry.render()` and the native `{% render %}` tag alone.
 
 ## Twig API
 
@@ -21,7 +21,7 @@ The generic entry template emits an article and calls `weave.fields(entry)`. In 
 | `weave.fields(entry)` | Nonempty custom fields in public tab order |
 | `weave.field(entry, 'heading')` | Explicit selection of a single layout handle |
 | `weave.view(entries, 'teaser')` | One named presentation per entry, without an extra list |
-| `weave.blocks(entry.blocks)` | Sibling sections keyed by effective entry type |
+| `weave.blocks(entry.blocks)` | Sibling `div` elements keyed by effective entry type |
 | `weave.items(value, field)` | Render each item, then the collection wrapper keyed by the field |
 | `weave.item(entry, field, 'featured')` | Render one entry using the item templates without a wrapper |
 | `weave.asset(entry.coverImage, 'hero')` | First asset, or an individual Asset |
@@ -43,7 +43,9 @@ Automatic rendering requires the configured content tab even on a single-tab lay
 
 Choose public content deliberately. An editorial tab is an authoring convention. Access control remains the responsibility of the site. Keep internal data off the public tab and avoid rendering a whole related entry when you only need a teaser.
 
-Bundled field templates handle plain text, Matrix, Assets, Link and Content Block. Entries fields require an explicit presentation such as the related-pages example below. Other types need a project or shared template. Escape text in custom Twig. For rich text, use the field type’s supported safe rendering API.
+Stock templates cover Craft’s built-in fields except Users, Addresses and JSON. These three and unhandled field types fall through to the stock `fields/field.twig`, which emits nothing. A theme may provide a deliberate presentation. Keep private data off public tabs. CKEditor is optional and renders through its native markup object without a raw filter.
+
+Entries, Categories and Tags show escaped titles only. Use a field override for links or teasers. Choices display labels, dates and money use Craft formatting, and Table reads configured columns in order. Keep application-specific formatting and transforms in themes.
 
 ## Template selection
 
@@ -56,6 +58,8 @@ Bundled field templates handle plain text, Matrix, Assets, Link and Content Bloc
 | Collection | `items/items--services--compact.twig`, `items/items--services.twig`, `items/items.twig` |
 | Field | `fields/field--plain-text--intro-text.twig`, `fields/field--intro-text.twig`, `fields/types/plain-text.twig`, `fields/field.twig` |
 | Asset | `assets/asset--image--cover-image.twig`, `assets/asset--image.twig`, `assets/asset.twig` |
+
+Field names use the effective layout handle in kebab case. For a CKEditor field named `teaserText`, use `fields/field--ckeditor--teaser-text.twig` for that combination, `fields/field--teaser-text.twig` for that handle across types, or `fields/types/ckeditor.twig` for the field type. The final `fields/field.twig` never coerces the value. With development hints enabled, empty template resolutions go to the debug log so empty cards stay empty. Errors inside chosen templates still propagate.
 
 A view uses the section handle, or the effective type for a sectionless entry. A block always uses the effective type. Each candidate is checked across the full active source order before trying the next candidate. The first file wins even if its output is empty. Missing named views raise a template error. Recursing into the same entry presentation raises a circular-render error.
 
@@ -76,7 +80,7 @@ Each entry, block and item template receives the native `entry`. An item also re
 
 ```twig
 {# fields/field--related-pages.twig #}
-{% extends '@weave/weave/fields/_base.twig' %}
+{% extends weave.template('fields/_base') %}
 {% block content %}
     {{ weave.view(value, 'teaser') }}
 {% endblock %}
@@ -87,21 +91,21 @@ Each entry, block and item template receives the native `entry`. An item also re
 <a{{ attr(attributes) }} href="{{ entry.url|e }}">{{ entry.heading|e }}</a>
 ```
 
-The base field wrapper suppresses empty output. For a different root tag, write the markup directly. When overriding a generic template use `weave.parentTemplate()` or an explicitly named lower layer to avoid inheriting yourself.
+The base field wrapper suppresses empty output. Stock field types resolve `fields/_base.twig` through the active theme. A project or base theme can override that file once. Inside that override, use `{% extends weave.parentTemplate() %}` to reuse the next wrapper. For a different root tag, write the markup directly. When overriding a generic template use `weave.parentTemplate()` or an explicitly named lower layer to avoid inheriting yourself.
 
 ### Collections and individual items
 
-A collection and its items resolve independently. For a Matrix field called `services`, the bundled templates emit `items--services` on the list and `item--services` on each card. Calling `weave.items(value, field, 'compact')` requests the compact variant of both.
+A collection and its items resolve independently. For a Matrix field called `services`, the bundled templates emit `items--services` on the container and `item--services` on each card. Calling `weave.items(value, field, 'compact')` requests the compact variant of both.
 
-The bundled item template renders its `content` block once. If the result is empty or whitespace, `weave.item()` returns no markup and `weave.items()` omits that card. If every card is empty, the list disappears too. A custom block can still render an icon or other markup for an entry with no public field values.
+The bundled item template renders its `content` block once. If the result is empty or whitespace, `weave.item()` returns no markup and `weave.items()` omits that card. If every card is empty, the container disappears too. A custom block can still render an icon or other markup for an entry with no public field values.
 
-To change only the container, add this template.
+The stock collection places the item elements directly inside a `div`. A theme can choose list semantics for a particular collection.
 
 ```twig
 {# items/items--services.twig #}
-<div{{ attr(attributes) }}>
-    {% for item in items %}{{ item }}{% endfor %}
-</div>
+<ul{{ attr(attributes) }}>
+    {% for item in items %}<li>{{ item }}</li>{% endfor %}
+</ul>
 ```
 
 For grouping, reordering or per-item variants, take control in the field template. Here the field template owns the list structure.
@@ -132,7 +136,7 @@ A handle override such as `fields/field--link.twig` applies to **any** field nam
 
 When updating an earlier checkout, move type defaults to `fields/types/<type>.twig` and update any explicit Twig references such as `@weave/weave/fields/types/plain-text.twig`. Keep handle and type-and-handle filenames unchanged.
 
-Project `fieldTypes` mappings override package registrations, then built-ins. CKEditor is the sole built-in alias. Other classes default to their kebab-case short name. An unregistered class named `Field` raises a configuration error. Aliases must be kebab-case. Different classes can share an identity when they expose compatible values.
+Project `fieldTypes` mappings override package registrations, then built-ins. CKEditor is the sole built-in alias. Other classes default to their kebab-case short name. An unregistered class named `Field` or a third-party class sharing a native field name or the CKEditor alias has a null type. Only handle and generic templates participate until an alias is registered. Aliases must be kebab-case. Different classes can share an identity when they expose compatible values.
 
 Register package aliases in the plugin or module initialization code before Weave first renders a field.
 
@@ -169,6 +173,8 @@ Craft selects the active environment and merges its file settings with stored pl
 Each source accepts `path`, `publicUrl`, `extends` and `uses`. Nested errors identify the option, for example `sources.forest.uses[0]`. Fix the referenced source or alias before retrying.
 
 ## Themes and sources
+
+A project can use Weave directly or extend an optional base theme. Project templates own site-specific markup, queries and CSS. A base theme can supply reusable components and layout conventions. Stock entries, blocks, collections and items each use one classed `div`. A Matrix stream has no extra field wrapper. The built-in asset and link templates use their native media and link tags.
 
 A source is a directory with a private `templates/` subdirectory. A theme selects a source and its ordered dependencies for one rendering. With no configuration, place overrides in `themes/default/templates/`. The plugin supplies the final fallback in the `weave` source. Craft keeps its entry points in `templates/`.
 

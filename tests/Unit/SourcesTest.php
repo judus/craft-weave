@@ -44,7 +44,7 @@ final class SourcesTest extends TestCase
         $loader = new SourceLoader($sources);
         self::assertTrue($loader->exists('@weave/default/layout.twig'));
         self::assertFalse($loader->exists('layout'));
-        self::assertFalse($loader->exists('@weave/weave/fields/types/entries.twig'));
+        self::assertFalse($loader->exists('@weave/weave/fields/types/unregistered.twig'));
         self::assertFalse($loader->exists('@weave/forest/layout.twig'));
         self::assertFalse($loader->exists('@weave/default/../../forest/templates/layout.twig'));
         $this->expectException(InvalidArgumentException::class);

@@ -1,0 +1,2 @@
+{% extends weave.template('fields/_base') %}
+{% block content %}{% for related in value %}<div>{{ related.title|e }}</div>{% endfor %}{% endblock %}

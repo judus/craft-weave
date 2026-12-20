@@ -28,7 +28,7 @@ final class FieldTypes
         $this->project = self::aliases($project);
     }
 
-    public function resolve(string $fieldClass): string
+    public function resolve(string $fieldClass): ?string
     {
         // Collect package registrations once, after plugins have had a chance to attach listeners.
         if ($this->types === null) {
@@ -43,14 +43,18 @@ final class FieldTypes
         }
 
         $parts = explode('\\', $fieldClass);
-        $type = StringHelper::toKebabCase(end($parts));
-        if ($type === 'field') {
-            throw new InvalidConfigException(
-                "Ambiguous field class $fieldClass. Register $fieldClass::class => 'my-editor' "
-                . "under 'fieldTypes' in config/weave.php."
-            );
+        $short = end($parts);
+        $type = StringHelper::toKebabCase($short);
+        // An ambiguous short name cannot promise a known field's value contract.
+        if ($type === 'field' || $type === '') {
+            return null;
         }
-
+        if (
+            !str_starts_with($key, 'craft\\fields\\')
+            && (in_array($type, self::DEFAULTS, true) || class_exists('craft\\fields\\' . $short))
+        ) {
+            return null;
+        }
         return $type;
     }
 

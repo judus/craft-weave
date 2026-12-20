@@ -71,10 +71,12 @@ final class FieldTypesTest extends TestCase
         new FieldTypes(['example\Field' => '../text']);
     }
 
-    public function testUnregisteredFieldReportsClassAndRemedy(): void
+    public function testAmbiguousNamesNeedAnExplicitAliasForTypeTemplates(): void
     {
-        $this->expectException(InvalidConfigException::class);
-        $this->expectExceptionMessageMatches('~example\\\\Field.*fieldTypes.*config/weave\.php~');
-        (new FieldTypes())->resolve('example\Field');
+        $types = new FieldTypes();
+        self::assertNull($types->resolve('example\Field'));
+        self::assertNull($types->resolve('example\Link'));
+        self::assertNull($types->resolve('example\Ckeditor'));
+        self::assertSame('alt', (new FieldTypes(['example\Link' => 'alt']))->resolve('example\Link'));
     }
 }

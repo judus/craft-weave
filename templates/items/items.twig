@@ -1,5 +1,5 @@
-<ul{{ attr(attributes) }}>
-    {% for item in items %}
-        <li class="item">{{ item }}</li>
-    {% endfor %}
-</ul>
+<div{{ attr(attributes) }}>
+    {% block content %}
+        {% for item in items %}{{ item }}{% endfor %}
+    {% endblock %}
+</div>
