@@ -1,0 +1,40 @@
+{
+    "name": "maduser/craft-weave",
+    "description": "Convention-based rendering for Craft CMS.",
+    "type": "craft-plugin",
+    "require": {
+        "php": "^8.2",
+        "craftcms/cms": "^5.12"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^12.5",
+        "squizlabs/php_codesniffer": "^4.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Maduser\\Craft\\Weave\\": "src/"
+        }
+    },
+    "extra": {
+        "name": "Weave",
+        "handle": "weave",
+        "class": "Maduser\\Craft\\Weave\\Plugin",
+        "developer": "Julien Duseyau"
+    },
+    "config": {
+        "allow-plugins": {
+            "craftcms/plugin-installer": false,
+            "yiisoft/yii2-composer": true
+        },
+        "sort-packages": true
+    },
+    "scripts": {
+        "check": [
+            "@composer validate --no-check-publish",
+            "phpcs --standard=PSR12 src tests",
+            "phpstan analyse --no-progress --memory-limit=512M",
+            "phpunit"
+        ]
+    }
+}
