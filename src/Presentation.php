@@ -27,7 +27,7 @@ final readonly class Presentation
         return new self($name, "field--$name", [
             "fields/field--$type--$name",
             "fields/field--$name",
-            "fields/field--$type",
+            "fields/types/$type",
             'fields/field',
         ], type: $type);
     }

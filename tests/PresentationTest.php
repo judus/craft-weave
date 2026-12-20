@@ -65,7 +65,7 @@ final class PresentationTest extends TestCase
         self::assertSame([
             'fields/field--matrix--blocks',
             'fields/field--blocks',
-            'fields/field--matrix',
+            'fields/types/matrix',
             'fields/field',
         ], Presentation::field('Matrix', 'blocks')->candidates);
     }

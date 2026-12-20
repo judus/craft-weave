@@ -41,7 +41,7 @@ Automatic rendering requires the configured content tab even on a single-tab lay
 
 Choose public content deliberately. An editorial tab is an authoring convention. Access control remains the responsibility of the site. Keep internal data off the public tab and avoid rendering a whole related entry when you only need a teaser.
 
-Bundled field templates handle plain text, Matrix, Entries, Assets, Link and Content Block. Other types need a project or shared template. Escape text in custom Twig. For rich text, use the field type’s supported safe rendering API.
+Bundled field templates handle plain text, Matrix, Assets, Link and Content Block. Entries fields require an explicit presentation such as the related-pages example below. Other types need a project or shared template. Escape text in custom Twig. For rich text, use the field type’s supported safe rendering API.
 
 ## Template selection
 
@@ -52,10 +52,10 @@ Bundled field templates handle plain text, Matrix, Entries, Assets, Link and Con
 | Block | `blocks/block--forest-story--compact.twig`, `blocks/block--forest-story.twig`, `blocks/block.twig` |
 | Item | `items/item--services--featured.twig`, `items/item--services.twig`, `items/item.twig` |
 | Collection | `items/items--services--compact.twig`, `items/items--services.twig`, `items/items.twig` |
-| Field | `fields/field--plain-text--intro-text.twig`, `fields/field--intro-text.twig`, `fields/field--plain-text.twig`, `fields/field.twig` |
+| Field | `fields/field--plain-text--intro-text.twig`, `fields/field--intro-text.twig`, `fields/types/plain-text.twig`, `fields/field.twig` |
 | Asset | `assets/asset--image--cover-image.twig`, `assets/asset--image.twig`, `assets/asset.twig` |
 
-A view uses the section handle, or the effective type for a sectionless entry. A block always uses the effective type. Each candidate is checked in the project, configured shared directories in order, then Weave. The first file wins even if its output is empty. Missing named views raise a template error. Recursing into the same entry presentation raises a circular-render error.
+A view uses the section handle, or the effective type for a sectionless entry. A block always uses the effective type. Each candidate is checked across the full active source order before trying the next candidate. The first file wins even if its output is empty. Missing named views raise a template error. Recursing into the same entry presentation raises a circular-render error.
 
 A Matrix field named `blocks` gets the stream template. Other Matrix fields default to collections. Override `fields/field--matrix--blocks.twig` to change the stream itself. For another stream such as `sidebarBlocks`, add `fields/field--sidebar-blocks.twig` and call `{{ weave.blocks(value) }}`. The Assets field handle becomes the default asset variant.
 
@@ -85,7 +85,7 @@ Each entry, block and item template receives the native `entry`. An item also re
 <a{{ attr(attributes) }} href="{{ entry.url|e }}">{{ entry.heading|e }}</a>
 ```
 
-The base field wrapper suppresses empty output. For a different root tag, write the markup directly. When overriding a generic template, extend an explicitly named lower layer to avoid inheriting yourself.
+The base field wrapper suppresses empty output. For a different root tag, write the markup directly. When overriding a generic template use `weave.parentTemplate()` or an explicitly named lower layer to avoid inheriting yourself.
 
 ### Collections and individual items
 
@@ -115,7 +115,16 @@ A project or a shared package can implement image behavior in `assets/asset--ima
 
 ### Field identities
 
-The resolved field type selects templates. The effective layout handle determines `name` and `className`. A CKEditor field with handle `description` tries `field--ckeditor--description`, `field--description`, `field--ckeditor`, then `field`, while retaining `field--description` as its CSS class.
+The resolved field type selects templates. The effective layout handle determines `name` and `className`. A CKEditor field with handle `description` tries the following paths in order, retaining `field--description` as its CSS class.
+
+1. `fields/field--ckeditor--description.twig`
+2. `fields/field--description.twig`
+3. `fields/types/ckeditor.twig`
+4. `fields/field.twig`
+
+A handle override such as `fields/field--link.twig` applies to **any** field named `link`. A type default such as `fields/types/link.twig` applies to Link fields regardless of handle, unless a more specific template wins. Use a type-and-handle override when two layouts reuse the same handle for different kinds of data.
+
+When updating an earlier checkout, move type defaults to `fields/types/<type>.twig` and update any explicit Twig references such as `_weave/fields/types/plain-text`. Keep handle and type-and-handle filenames unchanged.
 
 Project `fieldTypes` mappings override package registrations, then built-ins. CKEditor is the sole built-in alias. Other classes default to their kebab-case short name. An unregistered class named `Field` raises a configuration error. Aliases must be kebab-case. Different classes can share an identity when they expose compatible values.
 
@@ -137,24 +146,106 @@ Event::on(
 
 Each listener registers separately so conflicting identities for one class at the same priority raise an error, even when the project also overrides that class. As with any PHP map, identical literal keys in a single config array collapse before Weave receives the array.
 
-## Shared templates and debugging
+## Themes and sources
 
-Optional host configuration in `config/weave.php`, assuming an installed Composer package with a templates directory:
+A source is a directory with a private `templates/` subdirectory. A theme selects a source and its ordered dependencies for one rendering. With no configuration, place overrides in `themes/default/templates/`. The plugin supplies the final fallback under `_weave`. Craft keeps its entry points in `templates/`.
+
+For example, use this layout for a shared design and a forest site.
+
+```text
+templates/
+    index.twig
+    forest.twig
+themes/
+    default/templates/
+        layout/styles.twig
+        blocks/block--hero.twig
+    forest/templates/
+        layout/styles.twig
+        fields/field--heading.twig
+web/themes/
+    default/studio.css
+    forest/site.css
+```
+
+Register sources in `config/weave.php`. The optional `path` points to the source root, one level above `templates/`. This example assumes an installed news package.
 
 ```php
 return [
-    'contentTab' => 'Content',
+    'defaultTheme' => 'default',
+    'sources' => [
+        'news' => ['path' => '@vendor/example/news'],
+        'default' => ['uses' => ['news']],
+        'forest' => [
+            'extends' => 'default',
+            'publicUrl' => '/themes/forest',
+        ],
+    ],
     'hints' => true,
-    'fieldTypes' => [
-        \Example\Color\Field::class => 'swatch',
-    ],
-    'templateRoots' => [
-        'studio' => CRAFT_VENDOR_PATH . '/example/weave-studio/templates',
-    ],
 ];
 ```
 
-Use `_studio/...` to reference that library and `_weave/...` for package defaults. Roots accept directories or Craft aliases. Each must exist. Hints default to off and require Craft dev mode. View source to see missed paths, the winning template and the suggested override. Hints show logical Twig paths and never include field values.
+A source has at most one parent. For every candidate, Weave checks the child, its ancestors, direct libraries from each level in child-first declaration order, then the built-ins. The first occurrence of a duplicate wins. A library contributes only its own files. In the example, the order is `forest → default → news → weave`. A specialised parent hero outranks a generic child block.
+
+Use lowercase kebab-case handles. The name `weave` is reserved. Each configured source must have a distinct, existing templates directory. Missing dependencies, cycles and unknown theme selections fail explicitly. PHP collapses duplicate keys in a literal array before Weave sees it.
+
+`php craft weave/themes` prints lookup orders and lists other local source folders without enabling them. Discovery only runs in this command. To migrate older projects, replace `templateRoots` with named sources and explicit `uses` lists. Move renderers out of Craft's routed template directory. Keep source directories outside the web root.
+
+### Scope and composition
+
+Point a Craft section at `forest.twig` for the relevant site. For a one-line entry point use `{{ weave.theme('forest').view(entry) }}`. For a page with several calls, bind the renderer locally.
+
+```twig
+{% set weave = weave.theme('forest') %}
+{% extends weave.template('layout/html') %}
+
+{% block content %}
+    {{ weave.view(entry) }}
+{% endblock %}
+```
+
+For an embedded design, limit the scope with Twig.
+
+```twig
+{% with { weave: weave.theme('forest') } %}
+    {{ weave.view(project, 'teaser') }}
+{% endwith %}
+```
+
+Nested Weave renders receive the same renderer, even for entries from another site. Ordinary includes inherit Twig context. Pass `weave` explicitly to macros and isolated includes, for example `{% include weave.template('layout/nav') with { weave: weave } only %}`. A local scope never mutates the global default.
+
+- `weave.template('layout/html')` resolves an exact name in the active order. It does no presentation fallback.
+- `weave.parentTemplate()` continues the same filename after the declaring source. A missing implementation raises an error. Twig's `parent()` renders the inherited block.
+- `{% include '_news/components/byline' %}` targets one registered source directly. Explicit source names are private to site Twig. Keep these namespaces clear of other project templates.
+- Use the canonical `weave` variable for `parentTemplate()` and implicit `sourceUrl()`. A Twig node visitor binds the declaring file during compilation. Calls through a different variable cannot infer that file.
+
+Weave loads Twig and SVG files through the site Twig loader. Craft's public template routing and native partials are unchanged. Clear compiled templates after changing source registrations or updating the plugin.
+
+### Frontend assets
+
+In the shared `layout/styles.twig`, reference the asset published by the declaring source.
+
+```twig
+{% block styles %}
+    <link rel="stylesheet" href="{{ weave.sourceUrl('studio.css') }}">
+{% endblock %}
+```
+
+The forest override can append a bundle for the active theme.
+
+```twig
+{% extends weave.parentTemplate() %}
+{% block styles %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ weave.themeUrl('site.css') }}">
+{% endblock %}
+```
+
+Include that file with `{% include weave.template('layout/styles') %}`. Omit the child template to inherit unchanged, or supply a standalone replacement. The default public base is `/themes/{handle}`. Root-relative URLs, HTTP(S) bases and Yii aliases are supported. From a routed Craft template use `weave.themeUrl('site.css')` or explicitly name a source with `weave.sourceUrl('studio.css', 'default')`. Pass relative file paths. The project owns publishing, bundling and versioning. Weave never probes for a missing asset or silently switches bundles.
+
+## Debugging
+
+Set `hints` to true in development to see missed paths, the winning template and the suggested override in HTML comments. Hints require Craft dev mode and contain logical template names only. The shared render stack checks element and presentation identity across theme changes and reports the active chain on recursion.
 
 ## Development
 

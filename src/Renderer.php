@@ -15,11 +15,61 @@ use Twig\Markup;
 /** Explicit Twig surface. Native Craft partials never pass through this renderer automatically. */
 final class Renderer
 {
-    /** @var array<string, true> */
-    private array $active = [];
+    /** @var list<string> */
+    public readonly array $order;
 
-    public function __construct(private readonly Templates $templates, private readonly FieldRenderer $fields)
+    public function __construct(
+        private readonly Templates $templates,
+        private readonly FieldRenderer $fields,
+        private readonly Sources $sources,
+        string $theme
+    ) {
+        $this->order = $sources->order($theme);
+    }
+
+    public function theme(string $name): self
     {
+        return new self($this->templates, $this->fields, $this->sources, $name);
+    }
+
+    public function template(string $path): string
+    {
+        return $this->templates->exact($this->order, $path);
+    }
+
+    public function parentTemplate(string $origin = ''): string
+    {
+        [$source, $path] = $this->origin($origin);
+        $index = array_search($source, $this->order, true);
+        if ($index === false || !isset($this->order[$index + 1])) {
+            throw new LogicException("No parent source for $origin in theme {$this->order[0]}.");
+        }
+        return $this->templates->exact(array_slice($this->order, $index + 1), $path);
+    }
+
+    public function themeUrl(string $path): string
+    {
+        return $this->sources->url($this->order[0], $path);
+    }
+
+    public function sourceUrl(string $path, ?string $source = null): string
+    {
+        if ($source === null) {
+            throw new LogicException('Use weave.sourceUrl() in a source template or provide an explicit source.');
+        }
+        return $this->sources->url($source, $path);
+    }
+
+    /** @return array{string, string} */
+    private function origin(string $origin): array
+    {
+        if (str_starts_with($origin, '_') && str_contains($origin, '/')) {
+            [$source, $path] = explode('/', substr($origin, 1), 2);
+            if (isset($this->sources->directories[$source])) {
+                return [$source, $path];
+            }
+        }
+        throw new LogicException('Use weave.parentTemplate() in a Weave source template.');
     }
 
     public function field(ElementInterface $element, string $handle): Markup
@@ -30,7 +80,7 @@ final class Renderer
     /** @param array<string, mixed> $options */
     public function fields(ElementInterface $element, array $options = []): Markup
     {
-        return $this->fields->fields($element, $options);
+        return $this->fields->fields($this, $element, $options);
     }
 
     /** @param Entry|iterable<Entry>|null $entries */
@@ -87,7 +137,7 @@ final class Renderer
             }
         }
         if ($collection !== null && $items !== []) {
-            return $this->templates->render($collection, compact('items', 'field'));
+            return $this->templates->render($this, $collection, compact('items', 'field'));
         }
 
         return new Markup(implode('', $items), 'UTF-8');
@@ -95,16 +145,7 @@ final class Renderer
 
     private function renderEntry(Entry $entry, Presentation $request, ?FieldInterface $field = null): Markup
     {
-        $key = ($entry->id ?? 'new-' . spl_object_id($entry)) . ":$entry->siteId:$request->className";
-        if (isset($this->active[$key])) {
-            throw new LogicException("Circular Weave render: $key.");
-        }
-        $this->active[$key] = true;
-        try {
-            return $this->templates->render($request, compact('entry', 'field'));
-        } finally {
-            unset($this->active[$key]);
-        }
+        return $this->templates->render($this, $request, compact('entry', 'field'));
     }
 
     /** @param Asset|iterable<Asset>|null $asset */
@@ -124,7 +165,8 @@ final class Renderer
 
     private function renderAsset(Asset $asset, ?string $variant): Markup
     {
-        return $this->templates->render(Presentation::asset((string)$asset->kind, $variant), ['asset' => $asset]);
+        $request = Presentation::asset((string)$asset->kind, $variant);
+        return $this->templates->render($this, $request, ['asset' => $asset]);
     }
 
     /** @param iterable<Asset> $assets */

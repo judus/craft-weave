@@ -13,6 +13,11 @@ final class WeaveExtension extends AbstractExtension implements GlobalsInterface
     {
     }
 
+    public function getNodeVisitors(): array
+    {
+        return [new SourceVisitor()];
+    }
+
     public function getGlobals(): array
     {
         return ['weave' => $this->renderer];

@@ -19,7 +19,7 @@ final class FieldRenderer
     }
 
     /** @param array<string, mixed> $options */
-    public function fields(ElementInterface $element, array $options = []): Markup
+    public function fields(Renderer $renderer, ElementInterface $element, array $options = []): Markup
     {
         $layout = $element->getFieldLayout() ?? throw new InvalidArgumentException('Element has no field layout.');
         $tabs = [];
@@ -49,6 +49,7 @@ final class FieldRenderer
             $type = $this->fieldTypes->resolve($field::class);
             $value = $element->getFieldValue($handle);
             $html .= $this->templates->render(
+                $renderer,
                 Presentation::field($type, $handle),
                 compact('element', 'field', 'value')
             );

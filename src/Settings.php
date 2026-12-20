@@ -12,8 +12,10 @@ final class Settings extends Model
 
     public bool $hints = false;
 
-    /** @var array<string, string> Ordered template namespaces and directory paths. */
-    public array $templateRoots = [];
+    public string $defaultTheme = 'default';
+
+    /** @var array<string, array<string, mixed>> */
+    public array $sources = [];
 
     /** @var array<string, string> Field class names mapped to kebab-case identities. */
     public array $fieldTypes = [];
