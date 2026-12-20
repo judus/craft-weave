@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Maduser\Craft\Weave\Tests\Integration;
 
-use craft\elements\Asset;
 use craft\elements\db\AssetQuery;
 use craft\fields\Matrix;
 use Maduser\Craft\Weave\Tests\Support\CraftTestCase;
@@ -17,8 +16,6 @@ final class VariantTest extends CraftTestCase
         'view' => 'weave.view(input, variant)',
         'blocks' => 'weave.blocks(input, variant)',
         'items' => 'weave.items(input, field, variant)',
-        'asset' => 'weave.asset(input, variant)',
-        'assets' => 'weave.assets(input, variant)',
     ];
 
     private function render(string $call, mixed $input, ?string $variant): string
@@ -51,15 +48,10 @@ final class VariantTest extends CraftTestCase
     #[TestWith(['view'])]
     #[TestWith(['blocks'])]
     #[TestWith(['items'])]
-    #[TestWith(['asset'])]
-    #[TestWith(['assets'])]
     public function testVariantErrorsAreIndependentOfContent(string $method): void
     {
         $call = self::CALLS[$method];
-        $row = match ($method) {
-            'asset', 'assets' => new Asset(['kind' => Asset::KIND_IMAGE]),
-            default => $this->entry('samplePage', 'home'),
-        };
+        $row = $this->entry('samplePage', 'home');
         foreach ([null, [], [$row]] as $input) {
             $this->assertRejected($call, $input);
         }
@@ -81,11 +73,11 @@ final class VariantTest extends CraftTestCase
         }
     }
 
-    public function testInvalidVariantDoesNotFetchTheFirstAsset(): void
+    public function testInvalidVariantDoesNotFetchAssets(): void
     {
         $query = $this->createMock(AssetQuery::class);
-        $query->expects(self::never())->method('one');
-        $this->assertRejected(self::CALLS['asset'], $query);
+        $query->expects(self::never())->method('all');
+        $this->assertRejected(self::CALLS['view'], $query);
     }
 
     public function testCollectionAndItemsShareANormalizedVariant(): void

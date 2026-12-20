@@ -2,6 +2,16 @@
 
 This is the plugin repository. Its sibling `weave-demo` is a separate, optional proof of concept. Both are local Git repositories on main. Read the working trees before starting. The owner deferred licensing, price, release, public repositories and Store submission. The demo is outside the distribution. Keep technical handoff here. Do not add onboarding, marketing pages or a website for this phase.
 
+## Design principle — work backwards from the DOM
+
+The browser’s DOM is an index into the source code. A developer inheriting an unfamiliar site should be able to inspect a class and predict where to look for the markup and styles. Read [the provisional philosophy](docs/philosophy.md) before changing presentation identity, template resolution or stock markup.
+
+- Preserve the most specific requested identity through fallback and theme inheritance. For `block--person--compact`, the lookup starts with that stem, then `block--person`, then `block`. Even the generic template emits `block--person--compact`. Keep each family’s own resolution rules, including native variant fallback and handle-based field classes.
+- Use the generated class first on the element carrying the presentation. Append project classes after it. Themes use prefix selectors such as `[class^="field--"]`. Avoid generating a stack of ancestor classes. Keep deliberate wrapper-free output and empty suppression intact.
+- Twig selects a template. CSS composes matching rules through the cascade. Matching stylesheet paths are a theme convention. Keep CSS tooling and loading in the project.
+- Preserve independently named templates when they make changes easier to locate or allow designs to diverge. Share an implementation when the design decision is shared. Identical markup alone is insufficient reason to merge templates.
+- Review new conventions from DevTools back to source. Verify fallback renders the requested class and a more specific override can change markup without renaming the CSS selector.
+
 ## Local verification
 
 - Run `composer install` and `composer check` on PHP 8.4 with the extensions and local MariaDB tools listed in README. The root lock is for tooling. The isolated Craft host uses PHPUnit 11 and a separate lock resolved for PHP 8.2. Keep its dependency graph compatible with 8.2 when refreshing it.
@@ -22,7 +32,14 @@ This is the plugin repository. Its sibling `weave-demo` is a separate, optional 
 
 ## Stock templates
 
-Use a project theme directly over Weave by default. An optional base theme is an inherited source using `extends`. Keep layout semantics and reusable components in themes. Built-in structural wrappers are flat classed divs. Resolve field wrappers with `weave.template('fields/_base')` so a theme can replace them. The generic field template intentionally renders nothing, including for Users, Addresses and JSON. Preserve handle overrides for ambiguous classes. Never mask errors in chosen templates. Keep the unwrapped Matrix stream, strict named views and empty item suppression. Exercise both direct and inherited use in the isolated Craft suite.
+Use a project theme directly over Weave by default. An optional base theme is an inherited source using `extends`. Keep layout semantics and reusable components in themes. Built-in structural wrappers are flat classed divs. Resolve field wrappers with `weave.template('fields/_base')` so a theme can replace them. The generic field template never prints the value, including for Users, Addresses and JSON. With dev hints it identifies the missing renderer. Preserve handle overrides for ambiguous classes. Never mask errors in chosen templates. Keep the unwrapped Matrix stream, strict explicit paths and empty item suppression. Exercise both direct and inherited use in the isolated Craft suite.
+
+## Element views and collections
+
+- See `docs/rendering-plan.md` and the API tables in README. `ElementTypes` lazily combines Craft discovery, package events and project options. Inspect with `php craft weave/elements`. Keep native identity in the registry, structural roles in the renderer and specificity in `Presentation`.
+- Use `weave.view` for one or many elements, including assets. Select the first in the caller. A missing native variant can fall through to the base template. `weave.block` and `weave.blocks` use the effective entry type.
+- `weave.items(rows, fieldOrName, variant, view: false)` resolves bespoke cards. Only entries with a real field can use the generic card. `true` or a variant string delegates to native rendering independently of the wrapper. Use `item` in stock templates so variable overrides keep working. Wrappers get nonempty markup. Keep ordered membership, mode, field instance and theme in cycle checks.
+- Regression targets include `CollectionsTest`, `ElementTypesTest`, `DiagnosticsTest` and `CacheTest`. Hints must add no text or whitespace. Suppress diagnostics inside Craft cache collection. Missing templates, deliberately empty output and errors in selected templates are separate cases.
 
 ## Distribution boundary
 

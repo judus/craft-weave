@@ -22,7 +22,8 @@ final readonly class RenderRequest
         public Renderer $renderer,
         public Presentation $presentation,
         private array $members,
-        ?FieldInterface $field
+        ?FieldInterface $field,
+        private ?MemberView $mode = null
     ) {
         $this->field = $field === null ? null : self::fieldIdentity($field);
     }
@@ -33,23 +34,24 @@ final readonly class RenderRequest
         ElementInterface $element,
         ?FieldInterface $field = null
     ): self {
-        return new self($renderer, $presentation, [[$element->id ?? $element, $element->siteId]], $field);
+        return new self($renderer, $presentation, [self::snapshot($element)], $field);
     }
 
     /** @param non-empty-list<Member> $members */
     public static function collection(
         Renderer $renderer,
         Presentation $presentation,
-        FieldInterface $field,
-        array $members
+        ?FieldInterface $field,
+        array $members,
+        MemberView $mode
     ): self {
-        return new self($renderer, $presentation, $members, $field);
+        return new self($renderer, $presentation, $members, $field, $mode);
     }
 
     /** @return Member */
-    public function member(): array
+    public static function snapshot(ElementInterface $element): array
     {
-        return $this->members[0];
+        return [$element->id ?? $element, $element->siteId];
     }
 
     private static function fieldIdentity(FieldInterface $field): string|object
@@ -68,6 +70,8 @@ final readonly class RenderRequest
     {
         return $this->renderer->order[0] === $other->renderer->order[0]
             && $this->presentation->matches($other->presentation)
+            && $this->mode?->native === $other->mode?->native
+            && $this->mode?->variant?->value === $other->mode?->variant?->value
             && $this->field === $other->field
             && $this->members === $other->members;
     }
@@ -76,12 +80,12 @@ final readonly class RenderRequest
     {
         $field = is_object($this->field) ? 'field#' . spl_object_id($this->field) : $this->field;
         $parts = $field === null ? [] : [$field];
-        foreach (array_slice($this->members, 0, 5) as [$element, $site]) {
+        if ($this->mode !== null) {
+            $parts[] = $this->mode->describe();
+        }
+        foreach ($this->members as [$element, $site]) {
             $id = is_object($element) ? 'new#' . spl_object_id($element) : (string)$element;
             $parts[] = $site === null ? $id : "$id@$site";
-        }
-        if (count($this->members) > 5) {
-            $parts[] = '… ' . count($this->members) . ' members';
         }
         return $this->renderer->order[0] . '/' . $this->presentation->className . '(' . implode(', ', $parts) . ')';
     }

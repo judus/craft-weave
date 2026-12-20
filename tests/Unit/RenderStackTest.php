@@ -12,6 +12,7 @@ use craft\web\View;
 use LogicException;
 use Maduser\Craft\Weave\FieldRenderer;
 use Maduser\Craft\Weave\FieldTypes;
+use Maduser\Craft\Weave\MemberView;
 use Maduser\Craft\Weave\Presentation;
 use Maduser\Craft\Weave\PresentationName;
 use Maduser\Craft\Weave\Renderer;
@@ -30,7 +31,12 @@ final class RenderStackTest extends TestCase
     protected function setUp(): void
     {
         $sources = new Sources(['default' => [], 'forest' => ['extends' => 'default']], __DIR__ . '/../fixtures');
-        $templates = new Templates($this->createStub(View::class), new SourceLoader($sources), false);
+        $templates = new Templates(
+            $this->createStub(View::class),
+            new SourceLoader($sources),
+            $this->createStub(Elements::class),
+            false
+        );
         $fields = new FieldRenderer($templates, 'Content', new FieldTypes());
         $this->renderer = new Renderer($templates, $fields, $sources, $this->createStub(Elements::class), 'default');
     }
@@ -46,7 +52,7 @@ final class RenderStackTest extends TestCase
     public function testCrossThemeCycleReportsTheChainAndUnwinds(): void
     {
         $stack = new RenderStack();
-        $view = Presentation::entry('home', null);
+        $view = Presentation::view('entries', 'entry', 'home', null);
         $first = RenderRequest::element($this->renderer, $view, $this->entry(23));
         $child = RenderRequest::element($this->renderer->theme('forest'), $view, $this->entry(23));
         $again = RenderRequest::element($this->renderer->theme('default'), $view, $this->entry(23));
@@ -84,9 +90,9 @@ final class RenderStackTest extends TestCase
         $request = fn(Presentation $view, int $site = 1): RenderRequest =>
             RenderRequest::element($this->renderer, $view, $this->entry(5, $site));
         $short = PresentationName::variant('shortView');
-        $view = Presentation::entry('story', $short);
-        $equivalent = Presentation::entry('story', PresentationName::variant('short-view'));
-        $other = Presentation::entry('story', PresentationName::variant('longView'));
+        $view = Presentation::view('entries', 'entry', 'story', $short);
+        $equivalent = Presentation::view('entries', 'entry', 'story', PresentationName::variant('short-view'));
+        $other = Presentation::view('entries', 'entry', 'story', PresentationName::variant('longView'));
         $first = $request($view);
         self::assertTrue($first->matches($request($equivalent)));
         self::assertFalse($first->matches($request($view, 2)));
@@ -97,12 +103,29 @@ final class RenderStackTest extends TestCase
     public function testUnsavedElementsAreComparedByInstanceAndSite(): void
     {
         $entry = $this->entry(null);
-        $view = Presentation::entry('home', null);
+        $view = Presentation::view('entries', 'entry', 'home', null);
         $first = RenderRequest::element($this->renderer, $view, $entry);
         self::assertTrue($first->matches(RenderRequest::element($this->renderer, $view, $entry)));
         self::assertFalse($first->matches(RenderRequest::element($this->renderer, $view, $this->entry(null))));
         $entry->siteId = 2;
         self::assertFalse($first->matches(RenderRequest::element($this->renderer, $view, $entry)));
+    }
+
+    public function testCollectionIdentityIncludesStrategyAndOrderedMembers(): void
+    {
+        $members = [RenderRequest::snapshot($this->entry(1)), RenderRequest::snapshot($this->entry(2))];
+        $request = fn(bool|string $view, bool $reverse = false): RenderRequest => RenderRequest::collection(
+            $this->renderer,
+            Presentation::collection('cards'),
+            null,
+            $reverse ? array_reverse($members) : $members,
+            MemberView::from($view, null)
+        );
+        self::assertFalse($request(false)->matches($request(true)));
+        self::assertFalse($request(true)->matches($request('teaser')));
+        self::assertFalse($request('teaser')->matches($request('teaser', true)));
+        self::assertTrue($request('smallView')->matches($request('small-view')));
+        self::assertStringContainsString('view--small-view', $request('smallView')->describe());
     }
 
     public function testSameCssClassDoesNotCollapseLayoutInstancesOrFieldTypes(): void

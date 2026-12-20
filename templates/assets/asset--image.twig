@@ -1,3 +1,3 @@
-{% if asset.url %}
-    <img{{ attr(attributes) }} src="{{ asset.url|e }}" alt="{{ (asset.alt ?? '')|e }}"{% if asset.width and asset.height %} width="{{ asset.width }}" height="{{ asset.height }}"{% endif %}>
+{% if item.url %}
+    <img{{ attr(attributes) }} src="{{ item.url|e }}" alt="{{ (item.alt ?? '')|e }}"{% if item.width and item.height %} width="{{ item.width }}" height="{{ item.height }}"{% endif %}>
 {% endif %}

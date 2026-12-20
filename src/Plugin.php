@@ -16,6 +16,12 @@ final class Plugin extends BasePlugin
     public string $schemaVersion = '1.0.0';
 
     private Sources $sources;
+    private ElementTypes $elementTypes;
+
+    public function getElementTypes(): ElementTypes
+    {
+        return $this->elementTypes;
+    }
 
     public function getSources(): Sources
     {
@@ -36,15 +42,17 @@ final class Plugin extends BasePlugin
         if (!$view instanceof View || !$elements instanceof Elements) {
             throw new InvalidConfigException('Weave requires Craft’s Twig view and elements service.');
         }
+        $this->elementTypes = new ElementTypes($elements, $settings->elementTypes);
         $loader = new SourceLoader($this->sources);
-        $templates = new Templates($view, $loader, $settings->hints && App::devMode());
+        $templates = new Templates($view, $loader, $elements, $settings->hints && App::devMode());
         $fields = new FieldRenderer($templates, $settings->contentTab, $fieldTypes);
         $renderer = new Renderer(
             $templates,
             $fields,
             $this->sources,
             $elements,
-            $this->sources->defaultTheme
+            $this->sources->defaultTheme,
+            $this->elementTypes
         );
         (new SiteTwig($loader))->register($view, $renderer);
     }

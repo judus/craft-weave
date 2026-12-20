@@ -20,6 +20,6 @@ final readonly class TemplateResolution
         foreach ($this->misses as $miss) {
             $trace .= "  miss $miss\n";
         }
-        return $trace . "  used $this->winner\n  override $this->requested\n-->\n";
+        return $trace . "  used $this->winner\n  override $this->requested\n-->";
     }
 }

@@ -22,6 +22,9 @@ final class Settings extends Model
     /** @var array<array-key, mixed> Field class names mapped to kebab-case identities. */
     public array $fieldTypes = [];
 
+    /** @var array<array-key, mixed> Validated with Craft and package definitions on first use. */
+    public array $elementTypes = [];
+
     // Only resolve() exposes these, following a complete validation of the current attributes.
     private Sources $resolvedSources;
     private FieldTypes $resolvedFieldTypes;
@@ -71,7 +74,7 @@ final class Settings extends Model
     {
         return [
             [['contentTab', 'defaultTheme'], 'required'],
-            ['hints', 'safe'],
+            [['hints', 'elementTypes'], 'safe'],
             ['sources', function (): void {
                 try {
                     $base = BaseYii::getAlias('@root');

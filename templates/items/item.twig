@@ -1,4 +1,4 @@
-{%- set body -%}{% block content %}{{ weave.fields(entry) }}{% endblock %}{%- endset -%}
+{%- set body -%}{% block content %}{{ weave.fields(item) }}{% endblock %}{%- endset -%}
 {% if body|trim is not empty -%}
 <div{{ attr(attributes) }}>
     {{ body }}

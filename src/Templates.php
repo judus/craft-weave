@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Maduser\Craft\Weave;
 
+use craft\services\Elements;
 use craft\web\View;
 use LogicException;
-use RuntimeException;
 use Twig\Loader\LoaderInterface;
 use Twig\Markup;
 use yii\BaseYii;
@@ -19,6 +19,7 @@ final class Templates
     public function __construct(
         private readonly View $view,
         private readonly LoaderInterface $loader,
+        private readonly Elements $elements,
         private readonly bool $hints,
         private readonly RenderStack $stack = new RenderStack()
     ) {
@@ -86,7 +87,7 @@ final class Templates
                 $misses[] = $name;
             }
         }
-        throw new RuntimeException("No Weave template for theme $order[0]. Tried: " . implode(', ', $misses));
+        throw new MissingTemplate("No Weave template for theme $order[0]. Tried: " . implode(', ', $misses));
     }
 
     /** @param array<string, mixed> $variables */
@@ -101,7 +102,28 @@ final class Templates
         $variables['name'] = $presentation->name;
         $variables['className'] = $presentation->className;
         $variables['attributes'] = ['class' => [$presentation->className]];
-        $resolution = $this->resolve($request->renderer->order, $presentation->candidates);
+        $order = $request->renderer->order;
+        $hints = $this->hints && !$this->elements->getIsCollectingCacheInfo();
+        try {
+            $resolution = $this->resolve($order, $presentation->candidates);
+        } catch (MissingTemplate $error) {
+            // Bespoke items promise a specific template. Explicit paths and broken Twig also stay strict.
+            if ($presentation->family === 'item') {
+                throw new MissingTemplate(
+                    $error->getMessage() . ' Supply an item template or use view: true.',
+                    0,
+                    $error
+                );
+            }
+            if (!$hints) {
+                return new Markup('', 'UTF-8');
+            }
+            $resolution = $this->resolve($order, ['diagnostics/missing']);
+        }
+        if ($hints) {
+            $subject = $variables['field'] ?? $variables['item'] ?? null;
+            $variables['diagnostic'] = $presentation->candidates[0] . '.twig (' . get_debug_type($subject) . ')';
+        }
         $html = $this->stack->render(
             $request,
             fn(): string => $this->view->renderTemplate(
@@ -110,7 +132,7 @@ final class Templates
                 View::TEMPLATE_MODE_SITE
             )
         );
-        if ($this->hints) {
+        if ($hints) {
             if (trim($html) === '') {
                 // HTML comments would turn an empty item into a visible card.
                 BaseYii::debug($resolution->hint(), __METHOD__);

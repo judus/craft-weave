@@ -42,12 +42,6 @@ final readonly class Presentation
         ], type: $type);
     }
 
-    public static function entry(string $handle, ?PresentationName $variant): self
-    {
-        // A missing named view must never fall through to a full entry.
-        return self::make('entries', 'entry', $handle, $variant, $variant === null);
-    }
-
     public static function block(string $handle, ?PresentationName $variant): self
     {
         return self::make('blocks', 'block', $handle, $variant);
@@ -58,31 +52,38 @@ final readonly class Presentation
         return self::make('items', 'items', $fieldHandle, $variant);
     }
 
-    public static function item(string $fieldHandle, ?PresentationName $variant = null): self
-    {
-        return self::make('items', 'item', $fieldHandle, $variant);
+    public static function item(
+        string $fieldHandle,
+        ?PresentationName $variant = null,
+        bool $allowGeneric = true
+    ): self {
+        return self::make('items', 'item', $fieldHandle, $variant, $allowGeneric);
     }
 
-    public static function asset(string $kind, ?PresentationName $variant): self
-    {
-        return self::make('assets', 'asset', $kind, $variant);
+    public static function view(
+        string $folder,
+        string $family,
+        ?string $handle,
+        ?PresentationName $variant
+    ): self {
+        return self::make($folder, $family, $handle, $variant);
     }
 
     private static function make(
         string $folder,
         string $family,
-        string $handle,
-        ?PresentationName $variant = null,
+        ?string $handle,
+        ?PresentationName $variant,
         bool $allowGeneric = true
     ): self {
-        $name = PresentationName::handle($handle)->value;
-        $base = "$family--$name";
+        $name = $handle === null ? $family : PresentationName::handle($handle)->value;
+        $base = $handle === null ? $family : "$family--$name";
         $class = $variant === null ? $base : $base . '--' . $variant->value;
         $paths = ["$folder/$class"];
-        if ($allowGeneric) {
-            if ($variant !== null) {
-                $paths[] = "$folder/$base";
-            }
+        if ($variant !== null) {
+            $paths[] = "$folder/$base";
+        }
+        if ($allowGeneric && $handle !== null) {
             $paths[] = "$folder/$family";
         }
         return new self($family, $name, $class, $paths, $variant?->value);

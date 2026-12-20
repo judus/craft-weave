@@ -20,14 +20,16 @@ The generic entry template emits a single classed `div` and calls `weave.fields(
 | --- | --- |
 | `weave.fields(entry)` | Nonempty custom fields in public tab order |
 | `weave.field(entry, 'heading')` | Explicit selection of a single layout handle |
-| `weave.view(entries, 'teaser')` | One named presentation per entry, without an extra list |
-| `weave.blocks(entry.blocks)` | Sibling `div` elements keyed by effective entry type |
-| `weave.items(value, field)` | Render each item, then the collection wrapper keyed by the field |
-| `weave.item(entry, field, 'featured')` | Render one entry using the item templates without a wrapper |
-| `weave.asset(entry.coverImage, 'hero')` | First asset, or an individual Asset |
-| `weave.assets(entry.gallery, 'tile')` | Each asset in order |
+| `weave.view(elements, 'teaser')` | Native presentation of each Craft element in order |
+| `weave.view(entry.coverImage.one(), 'hero')` | One selected asset |
+| `weave.view(entry.gallery, 'tile')` | All gallery assets |
+| `weave.block(entry, 'compact')` | One structural block by effective entry type |
+| `weave.blocks(entry.blocks)` | A stream of blocks |
+| `weave.items(value, field)` | A collection with field-specific cards |
+| `weave.item(row, 'services', 'featured')` | One bespoke item without a collection wrapper |
+| `weave.items(results, 'products', 'grid', view: 'teaser')` | Grid wrapper with each element’s native teaser |
 
-Pass a query, eager-loaded collection, array or other iterable to `view()`, `blocks()`, `items()`, `asset()` or `assets()`. All five render nothing for `null` or an empty iterable. The first three also accept one entry. Pass exactly one entry to `item()`. Both `item()` and `items()` require the field that identifies the collection.
+`view()`, `blocks()` and `items()` take an individual subject, a query, an eager-loaded collection or any ordered iterable. A null input or an empty stream emits nothing. Blocks require entries. Choose a single asset in the caller with `.one()` on a query or `|first` on an array. The asset-specific Twig methods have been removed.
 
 Omit the variant or pass `null` for the default presentation. Weave normalizes variant names to kebab case, so `coverImage`, `cover_image` and `cover-image` select the same presentation. Its template can choose transforms, image sizes and loading behavior. Weave validates the name before fetching or iterating content. An empty string or a path such as `cover/image` raises an error even when the content is empty.
 
@@ -43,7 +45,7 @@ Automatic rendering requires the configured content tab even on a single-tab lay
 
 Choose public content deliberately. An editorial tab is an authoring convention. Access control remains the responsibility of the site. Keep internal data off the public tab and avoid rendering a whole related entry when you only need a teaser.
 
-Stock templates cover Craft’s built-in fields except Users, Addresses and JSON. These three and unhandled field types fall through to the stock `fields/field.twig`, which emits nothing. A theme may provide a deliberate presentation. Keep private data off public tabs. CKEditor is optional and renders through its native markup object without a raw filter.
+Stock templates cover Craft’s built-in fields except Users, Addresses and JSON. These three and unhandled field types fall through to the stock `fields/field.twig`, which omits the value and can flag the missing renderer in development. A theme may provide a deliberate presentation. Keep private data off public tabs. CKEditor is optional and renders through its native markup object without a raw filter.
 
 Entries, Categories and Tags show escaped titles only. Use a field override for links or teasers. Choices display labels, dates and money use Craft formatting, and Table reads configured columns in order. Keep application-specific formatting and transforms in themes.
 
@@ -52,7 +54,7 @@ Entries, Categories and Tags show escaped titles only. Use a field override for 
 | Operation | Candidates, in order, within the indicated directory |
 | --- | --- |
 | Default view | `entries/entry--home.twig`, `entries/entry.twig` |
-| Named view | `entries/entry--home--teaser.twig` only |
+| Named view | `entries/entry--home--teaser.twig`, `entries/entry--home.twig`, `entries/entry.twig` |
 | Block | `blocks/block--forest-story--compact.twig`, `blocks/block--forest-story.twig`, `blocks/block.twig` |
 | Item | `items/item--services--featured.twig`, `items/item--services.twig`, `items/item.twig` |
 | Collection | `items/items--services--compact.twig`, `items/items--services.twig`, `items/items.twig` |
@@ -61,13 +63,13 @@ Entries, Categories and Tags show escaped titles only. Use a field override for 
 
 Field names use the effective layout handle in kebab case. For a CKEditor field named `teaserText`, use `fields/field--ckeditor--teaser-text.twig` for that combination, `fields/field--teaser-text.twig` for that handle across types, or `fields/types/ckeditor.twig` for the field type. The final `fields/field.twig` never coerces the value. With development hints enabled, empty template resolutions go to the debug log so empty cards stay empty. Errors inside chosen templates still propagate.
 
-A view uses the section handle, or the effective type for a sectionless entry. A block always uses the effective type. Each candidate is checked across the full active source order before trying the next candidate. The first file wins even if its output is empty. Missing named views raise a template error. Recursing into the same entry presentation raises a circular-render error.
+An entry view uses the section handle, or the effective type for a sectionless entry. A block always uses the effective type. Each candidate is checked across the full active source order before trying the next candidate. The first file wins even if its output is empty. A missing teaser can therefore render a full entry. Add a specific template when that would be inappropriate. Explicit logical paths and parent lookups remain strict. Recursing into the same entry presentation raises a circular-render error.
 
 A Matrix field named `blocks` gets the stream template. Other Matrix fields default to collections. Override `fields/field--matrix--blocks.twig` to change the stream itself. For another stream such as `sidebarBlocks`, add `fields/field--sidebar-blocks.twig` and call `{{ weave.blocks(value) }}`. The Assets field handle becomes the default asset variant.
 
 ### Override one piece
 
-Each entry, block and item template receives the native `entry`. An item also receives `field`. Asset templates receive `asset`. Field templates receive `element`, `field` and `value`. Field templates also get the resolved `type`. Each presentation gets `name`, `variant`, `className` and `attributes`. The variant is the requested kebab-case name or null, even if a more general template wins. Use `attr(attributes)` to retain the requested CSS class even when a generic file renders it. The collection template receives `field` and the already rendered nonempty `items` in order. If every item renders empty, the wrapper is skipped.
+A native view and a bespoke item receive `item` and the configured native variable such as `entry`, `asset` or `category`. A block receives `entry` and `item`. Bespoke members and collection wrappers receive `field`, which is null for string identities. Field templates receive `element`, `field` and `value`. Field templates also get the resolved `type`. Each presentation gets `name`, `variant`, `className` and `attributes`. The variant is the requested kebab-case name or null, even if a more general template wins. Use `attr(attributes)` to retain the requested CSS class even when a generic file renders it. The collection template receives `field` and the already rendered nonempty `items` in order. If every item renders empty, the wrapper is skipped.
 
 ```twig
 {# blocks/block--forest-story.twig #}
@@ -97,6 +99,15 @@ The base field wrapper suppresses empty output. Stock field types resolve `field
 
 A collection and its items resolve independently. For a Matrix field called `services`, the bundled templates emit `items--services` on the container and `item--services` on each card. Calling `weave.items(value, field, 'compact')` requests the compact variant of both.
 
+The default `view: false` uses bespoke item templates. Pass the actual layout field or a collection name. Only a field-backed entry can fall through to `items/item.twig`. Named collections and other member types require `items/item--<name>--<variant>.twig` or `items/item--<name>.twig`. Missing those files is a contract error.
+
+`view: true` uses the default native presentation. `view: 'teaser'` selects the native teaser. These paths bypass item lookup entirely. Only the collection wrapper receives the collection variant. MCB’s paginated project listing and people relation exercise both sources of collection identity.
+
+```twig
+{{ weave.items(results, 'projects', view: 'teaser') }}
+{{ weave.items(value, field, view: 'teaser') }}
+```
+
 The bundled item template renders its `content` block once. If the result is empty or whitespace, `weave.item()` returns no markup and `weave.items()` omits that card. If every card is empty, the container disappears too. A custom block can still render an icon or other markup for an entry with no public field values.
 
 The stock collection places the item elements directly inside a `div`. A theme can choose list semantics for a particular collection.
@@ -121,7 +132,25 @@ For grouping, reordering or per-item variants, take control in the field templat
 
 ### Asset variants
 
-A project or a shared package can implement image behavior in `assets/asset--image.twig`. An explicit `weave.asset(entry.image, 'coverImage')` and the default renderer for an Assets field named `coverImage` both supply `variant == 'cover-image'`. A generic image override can adjust loading, select a native transform or call a project service. Weave never guesses a transform handle.
+A project or a shared package can implement image behavior in `assets/asset--image.twig`. An explicit `weave.view(entry.image.one(), 'coverImage')` and the default renderer for an Assets field named `coverImage` both supply `variant == 'cover-image'`. A generic image override can adjust loading, select a native transform or call a project service. Weave never guesses a transform handle.
+
+### Element identities
+
+`php craft weave/elements` prints the live definitions. Craft’s registered classes derive a kebab-case family, a plural folder and a camel-case variable. Entries use their section or nested type, assets their kind, tags and categories their group, and global sets their handle. With no identity resolver, `weave.view(user, 'avatar')` tries `users/user--avatar.twig` then `users/user.twig`. Weave never dumps an unknown object.
+
+Provide only the properties that change in `config/weave.php`.
+
+```php
+return [
+    'elementTypes' => [
+        Event::class => [
+            'identity' => static fn(Event $event) => $event->calendar->handle,
+        ],
+    ],
+];
+```
+
+Package listeners on `ElementTypes::EVENT_REGISTER_ELEMENT_TYPES` call `RegisterElementTypesEvent::register($class, $options)` before the first lookup. Native, package and project definitions merge by property in that order. `family`, `folder` and `variable` override the derived names. `identity` supplies one nonempty handle or is null to remove the resolver. Keep callbacks in PHP. Two classes sharing a family must both declare it explicitly and agree on folder, variable and whether identities exist. A call site cannot override the family. Registered subclasses have their own definitions. Unregistered subclasses use their nearest registered ancestor.
 
 ### Field identities
 
@@ -166,6 +195,7 @@ Weave works without a `config/weave.php` file. When you need overrides, return a
 | `hints` | `false` | PHP boolean. Hints also require Craft dev mode |
 | `defaultTheme` | `'default'` | Handle of a registered theme |
 | `sources` | `[]` | Map of source handles to options. An empty map enables the implicit default theme |
+| `elementTypes` | `[]` | Element class names mapped to presentation options |
 | `fieldTypes` | `[]` | Map of PHP field class names to kebab-case aliases |
 
 Craft selects the active environment and merges its file settings with stored plugin settings. Weave checks the resulting keys and PHP types before Craft casts values. A typo such as `defualtTheme`, an obsolete key such as `templateRoots`, or a string such as `'false'` for `hints` stops startup. Check both `config/weave.php` and stored project settings when tracking down a reported key.
@@ -273,11 +303,11 @@ Include that file with `{% include weave.template('layout/styles') %}`. Omit the
 
 ## Debugging
 
-Set `hints` to true in development to see missed paths, the winning template and the suggested override in HTML comments. Hints require Craft dev mode and contain logical template names only. A circular render reports the active chain, including the theme and element IDs. For example, a forest theme may delegate a view to the default theme. If that view calls back into the same forest view for the same entry, Weave stops at the return call.
+Set `hints` to true in development to see missed paths, the winning template and the suggested override in HTML comments. Hints require Craft dev mode. Missing native presentations and unsupported stock fields then show a marker with the suggested template and PHP type. Empty inputs and intentionally empty templates stay empty. While Craft collects fragment dependencies Weave suppresses both markers and hint comments. Render inside the tag for that protection. Broken templates and invalid configuration still raise errors. A circular render reports the active chain, including the theme and element IDs. For example, a forest theme may delegate a view to the default theme. If that view calls back into the same forest view for the same entry, Weave stops at the return call.
 
 A request includes the active theme, presentation family, normalized name, field type and variant where applicable. Saved elements use their Craft ID and site ID. Unsaved elements use the object instance and site. A field, item or collection also identifies its field layout instance. The winning template and CSS class have no effect on cycle detection.
 
-For collections, the ordered input matters. A wrapper for cards A and B can render B and C through the same field. Returning to A and B while the original wrapper is active is a cycle, even if Craft fetched fresh copies. Order and repetitions count. Weave reads an iterable once and keeps the Twig `items` variable as rendered markup. Siblings can reuse a request after it returns or throws.
+For collections, the ordered input and the member strategy, including its normalized native variant, matter. A wrapper for cards A and B can render B and C through the same field. Returning to A and B with the same strategy while the original wrapper is active is a cycle, even if Craft fetched fresh copies. Order and repetitions count. Weave reads an iterable once and keeps the Twig `items` variable as rendered markup. Siblings can reuse a request after it returns or throws.
 
 ## Development
 

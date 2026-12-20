@@ -52,19 +52,15 @@ final class AssetsTest extends CraftTestCase
         return $asset;
     }
 
-    public function testAssetHelpersPreserveCardinalityAndNormalizeTheVariant(): void
+    public function testViewsPreserveCardinalityAndNormalizeTheVariant(): void
     {
         $first = $this->image('first.svg');
         $second = $this->image('second.svg');
-        $stream = (static function () use ($first) {
-            yield $first;
-            self::fail('The singular helper read beyond the first asset.');
-        })();
-        $single = $this->view->renderString('{{ weave.asset(stream, "coverImage") }}', compact('stream'));
+        $single = $this->view->renderString('{{ weave.view(first, "coverImage") }}', compact('first'));
         self::assertStringContainsString('asset--image--cover-image', $single);
         self::assertStringContainsString('/media/first.svg', $single);
 
-        $gallery = $this->view->renderString('{{ weave.assets(rows, "coverImage") }}', ['rows' => [$first, $second]]);
+        $gallery = $this->view->renderString('{{ weave.view(rows, "coverImage") }}', ['rows' => [$first, $second]]);
         self::assertSame(2, substr_count($gallery, 'asset--image--cover-image'));
         self::assertMatchesRegularExpression('~first\.svg.*second\.svg~s', $gallery);
     }
@@ -72,9 +68,9 @@ final class AssetsTest extends CraftTestCase
     public function testAssetRecursion(): void
     {
         $asset = $this->image('cycle.svg');
-        $template = '{{ weave.theme("forest").asset(asset, "cycle") }}';
+        $template = '{{ weave.theme("forest").view(asset, "cycle") }}';
         $this->assertCycle($template, compact('asset'), 'asset--image--cycle');
-        $html = $this->view->renderString('{{ weave.asset(asset) }}', compact('asset'));
+        $html = $this->view->renderString('{{ weave.view(asset) }}', compact('asset'));
         self::assertStringContainsString('/media/cycle.svg', $html);
     }
 
@@ -133,13 +129,17 @@ final class AssetsTest extends CraftTestCase
         self::assertSame($html, $this->view->renderString($twig, ['page' => $loaded]));
     }
 
-    #[TestWith(['weave.asset(image, "badge")'])]
-    #[TestWith(['weave.assets([image], "badge")'])]
+    #[TestWith(['weave.view(image, "badge")'])]
+    #[TestWith(['weave.view([image], "badge")'])]
+    #[TestWith(['weave.items([image], "gallery", view: "badge")'])]
     public function testNativeAssetCacheTracksImageEvenWithoutAttributeReads(string $call): void
     {
         $image = $this->persistImage();
         $template = '{% cache globally using key "image" %}{{ stamp }}{{ ' . $call . ' }}{% endcache %}';
-        $render = fn(int $stamp) => trim($this->view->renderString($template, ['image' => $image, 'stamp' => $stamp]));
+        $render = fn(int $stamp) => preg_replace('/\\s+/', '', strip_tags($this->view->renderString(
+            $template,
+            ['image' => $image, 'stamp' => $stamp]
+        )));
         self::assertSame('1asset--image--badge', $render(1));
         self::assertSame('1asset--image--badge', $render(2));
         $this->app->getElements()->invalidateCachesForElement($image);

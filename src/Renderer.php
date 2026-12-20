@@ -6,8 +6,6 @@ namespace Maduser\Craft\Weave;
 
 use craft\base\ElementInterface;
 use craft\base\FieldInterface;
-use craft\elements\Asset;
-use craft\elements\db\AssetQuery;
 use craft\elements\Entry;
 use craft\services\Elements;
 use InvalidArgumentException;
@@ -20,19 +18,23 @@ final class Renderer
     /** @var non-empty-list<string> */
     public readonly array $order;
 
+    private readonly ElementTypes $types;
+
     public function __construct(
         private readonly Templates $templates,
         private readonly FieldRenderer $fields,
         private readonly Sources $sources,
         private readonly Elements $elements,
-        string $theme
+        string $theme,
+        ?ElementTypes $types = null
     ) {
+        $this->types = $types ?? new ElementTypes($elements);
         $this->order = $sources->order($theme);
     }
 
     public function theme(string $name): self
     {
-        return new self($this->templates, $this->fields, $this->sources, $this->elements, $name);
+        return new self($this->templates, $this->fields, $this->sources, $this->elements, $name, $this->types);
     }
 
     /** A stable key for one saved subject. Craft owns the fragment and its dependencies. */
@@ -101,118 +103,131 @@ final class Renderer
         return $this->fields->fields($this, $element, $options);
     }
 
-    /** @param Entry|iterable<Entry>|null $entries */
-    public function view(Entry|iterable|null $entries, ?string $variant = null): Markup
+    /** @param ElementInterface|iterable<ElementInterface>|null $elements */
+    public function view(ElementInterface|iterable|null $elements, ?string $variant = null): Markup
     {
         $variant = PresentationName::variant($variant);
-        return $this->entries($entries, static function (Entry $entry) use ($variant): Presentation {
-            $handle = $entry->getSection()->handle ?? $entry->getType()->handle;
-            return Presentation::entry((string)$handle, $variant);
-        });
+        return $this->stream(
+            self::sequence($elements),
+            fn(ElementInterface $element) => $this->native($element, $variant)
+        );
+    }
+
+    private function native(ElementInterface $element, ?PresentationName $variant): Markup
+    {
+        $type = $this->types->resolve($element);
+        $this->elements->collectCacheInfoForElement($element);
+        $request = RenderRequest::element($this, $type->presentation($element, $variant), $element);
+        return $this->templates->render($request, ['item' => $element, $type->variable => $element]);
+    }
+
+    public function block(Entry $entry, ?string $variant = null): Markup
+    {
+        return $this->renderBlock($entry, PresentationName::variant($variant));
     }
 
     /** @param Entry|iterable<Entry>|null $entries */
     public function blocks(Entry|iterable|null $entries, ?string $variant = null): Markup
     {
         $variant = PresentationName::variant($variant);
-        return $this->entries(
-            $entries,
-            static fn(Entry $entry): Presentation => Presentation::block((string)$entry->getType()->handle, $variant)
+        return $this->stream(
+            $entries instanceof Entry ? [$entries] : ($entries ?? []),
+            fn(Entry $entry) => $this->renderBlock($entry, $variant)
         );
     }
 
-    /** @param Entry|iterable<Entry>|null $entries */
-    public function items(Entry|iterable|null $entries, FieldInterface $field, ?string $variant = null): Markup
+    private function renderBlock(Entry $entry, ?PresentationName $variant): Markup
     {
+        $presentation = Presentation::block((string)$entry->getType()->handle, $variant);
+        $request = $this->elementRequest($presentation, $entry);
+        return $this->templates->render($request, ['entry' => $entry, 'item' => $entry, 'field' => null]);
+    }
+
+    /**
+     * @param ElementInterface|iterable<ElementInterface>|null $items
+     * @param mixed $view Use mixed at the Twig boundary so PHP cannot coerce integers to booleans.
+     */
+    public function items(
+        ElementInterface|iterable|null $items,
+        FieldInterface|string $field,
+        ?string $variant = null,
+        mixed $view = false
+    ): Markup {
         $variant = PresentationName::variant($variant);
-        return $this->templates->batch(function () use ($entries, $field, $variant): Markup {
-            $handle = (string)$field->handle;
-            $presentation = Presentation::item($handle, $variant);
+        $mode = MemberView::from($view, $variant);
+        $wrapper = Presentation::collection(self::handle($field), $variant);
+        $field = is_string($field) ? null : $field;
+
+        return $this->templates->batch(function () use ($items, $field, $wrapper, $mode): Markup {
             $members = [];
-            $items = [];
-            foreach (self::sequence($entries) as $entry) {
-                $request = $this->elementRequest($presentation, $entry, $field);
-                $members[] = $request->member();
-                $html = $this->templates->render($request, compact('entry', 'field'));
+            $rendered = [];
+            foreach (self::sequence($items) as $item) {
+                $members[] = RenderRequest::snapshot($item);
+                $html = $mode->native
+                    ? $this->native($item, $mode->variant)
+                    : $this->renderItem($item, $wrapper->name, $field, $mode->variant);
                 if (trim((string)$html) !== '') {
-                    $items[] = $html;
+                    $rendered[] = $html;
                 }
             }
-            if ($items === []) {
+            if ($rendered === []) {
                 return new Markup('', 'UTF-8');
             }
-            $wrapper = Presentation::collection($handle, $variant);
-            $collection = RenderRequest::collection($this, $wrapper, $field, $members);
-            return $this->templates->render($collection, compact('items', 'field'));
+            $request = RenderRequest::collection($this, $wrapper, $field, $members, $mode);
+            return $this->templates->render($request, ['items' => $rendered, 'field' => $field]);
         });
     }
 
-    public function item(Entry $entry, FieldInterface $field, ?string $variant = null): Markup
+    public function item(ElementInterface $item, FieldInterface|string $field, ?string $variant = null): Markup
     {
-        $variant = PresentationName::variant($variant);
-        $presentation = Presentation::item((string)$field->handle, $variant);
-        $request = $this->elementRequest($presentation, $entry, $field);
-        return $this->templates->render($request, compact('entry', 'field'));
+        return $this->renderItem(
+            $item,
+            self::handle($field),
+            is_string($field) ? null : $field,
+            PresentationName::variant($variant)
+        );
+    }
+
+    private static function handle(FieldInterface|string $field): string
+    {
+        return is_string($field) ? $field : (string)$field->handle;
+    }
+
+    private function renderItem(
+        ElementInterface $item,
+        string $handle,
+        ?FieldInterface $field,
+        ?PresentationName $variant
+    ): Markup {
+        $type = $this->types->resolve($item);
+        $presentation = Presentation::item($handle, $variant, $field !== null && $item instanceof Entry);
+        $request = $this->elementRequest($presentation, $item, $field);
+        return $this->templates->render($request, ['item' => $item, $type->variable => $item, 'field' => $field]);
     }
 
     /**
-     * @param Entry|iterable<Entry>|null $entries
-     * @return iterable<Entry>
+     * @param ElementInterface|iterable<ElementInterface>|null $elements
+     * @return iterable<ElementInterface>
      */
-    private static function sequence(Entry|iterable|null $entries): iterable
+    private static function sequence(ElementInterface|iterable|null $elements): iterable
     {
-        return $entries instanceof Entry ? [$entries] : ($entries ?? []);
+        return $elements instanceof ElementInterface ? [$elements] : ($elements ?? []);
     }
 
     /**
-     * @param Entry|iterable<Entry>|null $entries
-     * @param callable(Entry): Presentation $presentation
+     * @template T of ElementInterface
+     * @param iterable<T> $elements
+     * @param callable(T): Markup $render
      */
-    private function entries(Entry|iterable|null $entries, callable $presentation): Markup
+    private function stream(iterable $elements, callable $render): Markup
     {
-        return $this->templates->batch(function () use ($entries, $presentation): Markup {
+        return $this->templates->batch(function () use ($elements, $render): Markup {
             $html = '';
-            foreach (self::sequence($entries) as $entry) {
-                $request = $this->elementRequest($presentation($entry), $entry);
-                $part = $this->templates->render($request, ['entry' => $entry, 'field' => null]);
+            foreach ($elements as $element) {
+                $part = $render($element);
                 if (trim((string)$part) !== '') {
                     $html .= $part;
                 }
-            }
-            return new Markup($html, 'UTF-8');
-        });
-    }
-
-    /** @param Asset|iterable<Asset>|null $asset */
-    public function asset(Asset|iterable|null $asset, ?string $variant = null): Markup
-    {
-        $variant = PresentationName::variant($variant);
-        if ($asset instanceof AssetQuery) {
-            $asset = $asset->one();
-        }
-        if ($asset instanceof Asset) {
-            return $this->renderAsset($asset, $variant);
-        }
-        foreach ($asset ?? [] as $first) {
-            return $this->renderAsset($first, $variant);
-        }
-        return new Markup('', 'UTF-8');
-    }
-
-    private function renderAsset(Asset $asset, ?PresentationName $variant): Markup
-    {
-        $presentation = Presentation::asset((string)$asset->kind, $variant);
-        return $this->templates->render($this->elementRequest($presentation, $asset), compact('asset'));
-    }
-
-    /** @param iterable<Asset>|null $assets */
-    public function assets(?iterable $assets, ?string $variant = null): Markup
-    {
-        $variant = PresentationName::variant($variant);
-        return $this->templates->batch(function () use ($assets, $variant): Markup {
-            $html = '';
-            foreach ($assets ?? [] as $asset) {
-                $html .= $this->renderAsset($asset, $variant);
             }
             return new Markup($html, 'UTF-8');
         });

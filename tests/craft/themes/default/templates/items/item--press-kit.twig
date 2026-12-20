@@ -1,0 +1,1 @@
+{{ className }}:{% if field is null %}{{ item is same as (entry ?? null) ? 'page' : (item is same as (asset ?? null) ? 'image' : 'wrong') }}{% endif %}

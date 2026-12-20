@@ -33,7 +33,7 @@ final class InheritanceTest extends TestCase
             'news' => ['path' => self::BASE . '/themes/news'],
         ], self::BASE);
         $loader = new SourceLoader($sources);
-        $templates = new Templates($this->createStub(View::class), $loader, false);
+        $templates = new Templates($this->createStub(View::class), $loader, $this->createStub(Elements::class), false);
         $fields = new FieldRenderer($templates, 'Content', new FieldTypes());
         $renderer = new Renderer($templates, $fields, $sources, $this->createStub(Elements::class), 'default');
         $twig = new Environment($loader, ['strict_variables' => true]);

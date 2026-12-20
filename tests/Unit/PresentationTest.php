@@ -22,7 +22,7 @@ final class PresentationTest extends TestCase
             'blocks/block',
         ], $block->candidates);
 
-        $asset = Presentation::asset('image', PresentationName::variant('coverImage'));
+        $asset = Presentation::view('assets', 'asset', 'image', PresentationName::variant('coverImage'));
         self::assertSame('asset--image--cover-image', $asset->className);
         self::assertSame(
             ['assets/asset--image--cover-image', 'assets/asset--image', 'assets/asset'],
@@ -53,13 +53,16 @@ final class PresentationTest extends TestCase
         );
     }
 
-    public function testNamedViewsAreStrict(): void
+    public function testNamedViewsKeepTheirIdentityOnFallback(): void
     {
-        $card = Presentation::entry('employee', PresentationName::variant('card'));
-        self::assertSame(['entries/entry--employee--card'], $card->candidates);
+        $card = Presentation::view('entries', 'entry', 'employee', PresentationName::variant('card'));
+        self::assertSame(
+            ['entries/entry--employee--card', 'entries/entry--employee', 'entries/entry'],
+            $card->candidates
+        );
         self::assertSame(
             ['entries/entry--employee', 'entries/entry'],
-            Presentation::entry('employee', null)->candidates
+            Presentation::view('entries', 'entry', 'employee', null)->candidates
         );
     }
 

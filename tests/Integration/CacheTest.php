@@ -84,6 +84,8 @@ final class CacheTest extends CraftTestCase
     #[TestWith(['weave.blocks(cards, "badge")', 'block--service--badge', 'card'])]
     #[TestWith(['weave.item(card, field, "badge")', 'item--services--badge', 'card'])]
     #[TestWith(['weave.items(cards, field, "badge")', 'item--services--badge', 'card'])]
+    #[TestWith(['weave.items(page, "news", view: "badge")', 'entry--home--badge', 'page'])]
+    #[TestWith(['weave.block(card, "badge")', 'block--service--badge', 'card'])]
     public function testOverrideWithoutAttributeReadsTracksItsSubject(string $call, string $class, string $key): void
     {
         [, $field, $cards] = $this->grid();
@@ -132,7 +134,9 @@ final class CacheTest extends CraftTestCase
         self::assertStringContainsString('Title &amp; 3', $render(3));
     }
 
-    public function testWarmChildPassesEagerLoadedDependenciesToAnotherParent(): void
+    #[TestWith(['weave.view(related)'])]
+    #[TestWith(['weave.items(related, "pages", view: true)'])]
+    public function testWarmChildPassesEagerLoadedDependenciesToAnotherParent(string $call): void
     {
         $home = $this->page('home');
         $home->setFieldValue('heading', 'Original');
@@ -144,10 +148,11 @@ final class CacheTest extends CraftTestCase
             {% cache globally using key parentKey %}
                 P{{ stamp }}
                 {% cache globally using key "teasers" %}
-                    T{{ stamp }}{{ weave.view(related) }}
+                    T{{ stamp }}{{ CALL }}
                 {% endcache %}
             {% endcache %}
             TWIG;
+        $twig = str_replace('CALL', $call, $twig);
         $render = function (string $parentKey, int $stamp) use ($twig): string {
             $entry = Entry::find()->section('showcase')->status(null)->with(['relatedPages'])->one();
             self::assertInstanceOf(Entry::class, $entry);

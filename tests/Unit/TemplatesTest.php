@@ -28,7 +28,7 @@ final class TemplatesTest extends TestCase
     private function build(View $view, LoaderInterface $loader, bool $hints): Templates
     {
         $sources = new Sources(['default' => ['uses' => ['studio']], 'studio' => []], __DIR__ . '/../fixtures');
-        $templates = new Templates($view, $loader, $hints);
+        $templates = new Templates($view, $loader, $this->createStub(Elements::class), $hints);
         $fields = new FieldRenderer($templates, 'Content', new FieldTypes());
         $this->renderer = new Renderer($templates, $fields, $sources, $this->createStub(Elements::class), 'default');
         return $templates;
@@ -66,6 +66,7 @@ final class TemplatesTest extends TestCase
         $request = Presentation::field('PlainText', 'heading');
         $result = $this->render($templates, $request);
         self::assertStringEndsWith('shared', $result);
+        self::assertSame('shared', preg_replace('/<!--.*?-->/s', '', $result));
         self::assertStringContainsString('miss @weave/default/fields/field--heading.twig', $result);
         self::assertStringContainsString('used @weave/studio/fields/field--heading.twig', $result);
         self::assertStringContainsString('override @weave/default/fields/field--plain-text--heading.twig', $result);
@@ -150,11 +151,17 @@ final class TemplatesTest extends TestCase
         $templates = $this->build($view, $loader, false);
         $variant = PresentationName::variant(...);
         $cases = [
-            [Presentation::entry('home', $variant('shortView')), 'entry--home--short-view|home|short-view|-'],
+            [
+                Presentation::view('entries', 'entry', 'home', $variant('shortView')),
+                'entry--home--short-view|home|short-view|-',
+            ],
             [Presentation::block('story', $variant('wide')), 'block--story--wide|story|wide|-'],
             [Presentation::item('staff', $variant('bio')), 'item--staff--bio|staff|bio|-'],
             [Presentation::collection('staff', $variant('row')), 'items--staff--row|staff|row|-'],
-            [Presentation::asset('image', $variant('coverImage')), 'asset--image--cover-image|image|cover-image|-'],
+            [
+                Presentation::view('assets', 'asset', 'image', $variant('coverImage')),
+                'asset--image--cover-image|image|cover-image|-',
+            ],
             [Presentation::field('rich-text', 'bodyCopy'), 'field--body-copy|body-copy|-|rich-text'],
         ];
         foreach ($cases as [$request, $expected]) {
@@ -165,7 +172,7 @@ final class TemplatesTest extends TestCase
     public function testGenericAssetRetainsRequestedClassWithoutDebugComments(): void
     {
         $templates = $this->templates(['@weave/weave/assets/asset.twig' => '{class}']);
-        $request = Presentation::asset('image', PresentationName::variant('coverImage'));
+        $request = Presentation::view('assets', 'asset', 'image', PresentationName::variant('coverImage'));
         self::assertSame(
             'asset--image--cover-image',
             $this->render($templates, $request)
@@ -207,8 +214,8 @@ final class TemplatesTest extends TestCase
             $loader->setTemplate('@weave/studio/assets/asset--image.twig', 'shared');
             yield $asset;
         })();
-        self::assertSame('basebase', (string)$this->renderer->assets($rows));
-        self::assertSame('shared', (string)$this->renderer->assets([$asset]));
+        self::assertSame('basebase', (string)$this->renderer->view($rows));
+        self::assertSame('shared', (string)$this->renderer->view([$asset]));
 
         $broken = (static function () use ($loader, $asset) {
             yield $asset;
@@ -216,11 +223,11 @@ final class TemplatesTest extends TestCase
             throw new RuntimeException('Interrupted');
         })();
         try {
-            $this->renderer->assets($broken);
+            $this->renderer->view($broken);
             self::fail('Expected the stream error.');
         } catch (RuntimeException $error) {
             self::assertSame('Interrupted', $error->getMessage());
         }
-        self::assertSame('project', (string)$this->renderer->asset($asset));
+        self::assertSame('project', (string)$this->renderer->view($asset));
     }
 }
