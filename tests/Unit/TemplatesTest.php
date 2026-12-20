@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Maduser\Craft\Weave\Tests\Unit;
 
+use craft\elements\Asset;
 use craft\elements\Entry;
 use craft\web\View;
 use Maduser\Craft\Weave\RenderRequest;
@@ -14,6 +15,8 @@ use Maduser\Craft\Weave\FieldRenderer;
 use Maduser\Craft\Weave\FieldTypes;
 use Maduser\Craft\Weave\Renderer;
 use Maduser\Craft\Weave\Sources;
+use RuntimeException;
+use Twig\Loader\ArrayLoader;
 use Twig\Loader\LoaderInterface;
 use PHPUnit\Framework\TestCase;
 
@@ -155,5 +158,37 @@ final class TemplatesTest extends TestCase
             'asset--image--cover-image',
             $this->render($templates, $request)
         );
+    }
+
+    public function testTemplateChoicesExpireAfterABatchEvenIfTheStreamThrows(): void
+    {
+        $loader = new ArrayLoader(['@weave/weave/assets/asset.twig' => 'base']);
+        $view = $this->createStub(View::class);
+        $view->method('renderTemplate')->willReturnCallback(
+            static fn(string $file): string => $loader->getSourceContext($file)->getCode()
+        );
+        $this->build($view, $loader, false);
+        $asset = $this->createStub(Asset::class);
+        $asset->kind = Asset::KIND_IMAGE;
+        $rows = (static function () use ($loader, $asset) {
+            yield $asset;
+            $loader->setTemplate('@weave/studio/assets/asset--image.twig', 'shared');
+            yield $asset;
+        })();
+        self::assertSame('basebase', (string)$this->renderer->assets($rows));
+        self::assertSame('shared', (string)$this->renderer->assets([$asset]));
+
+        $broken = (static function () use ($loader, $asset) {
+            yield $asset;
+            $loader->setTemplate('@weave/default/assets/asset--image.twig', 'project');
+            throw new RuntimeException('Interrupted');
+        })();
+        try {
+            $this->renderer->assets($broken);
+            self::fail('Expected the stream error.');
+        } catch (RuntimeException $error) {
+            self::assertSame('Interrupted', $error->getMessage());
+        }
+        self::assertSame('project', (string)$this->renderer->asset($asset));
     }
 }

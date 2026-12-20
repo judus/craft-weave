@@ -1,6 +1,6 @@
 # Weave
 
-Convention-based rendering for Craft CMS 5.12+. Start with a content model, style the generated markup and override the smallest Twig template that needs a structural change.
+Convention-based rendering for Craft CMS 5.12.6+. Start with a content model, style the generated markup and override the smallest Twig template that needs a structural change.
 
 This is a local development version. No public release or distribution license has been selected.
 

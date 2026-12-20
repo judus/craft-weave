@@ -12,12 +12,30 @@ use Twig\Markup;
 
 final class Templates
 {
+    /** @var array<string, TemplateResolution>|null */
+    private ?array $resolutions = null;
+
     public function __construct(
         private readonly View $view,
         private readonly LoaderInterface $loader,
         private readonly bool $hints,
         private readonly RenderStack $stack = new RenderStack()
     ) {
+    }
+
+    /** @param callable(): Markup $render */
+    public function batch(callable $render): Markup
+    {
+        // The outermost collection owns these choices, even when nested Twig switches themes.
+        if ($this->resolutions !== null) {
+            return $render();
+        }
+        $this->resolutions = [];
+        try {
+            return $render();
+        } finally {
+            $this->resolutions = null;
+        }
     }
 
     /** @param non-empty-list<string> $order */
@@ -71,7 +89,14 @@ final class Templates
         $variables['name'] = $presentation->name;
         $variables['className'] = $presentation->className;
         $variables['attributes'] = ['class' => [$presentation->className]];
-        $resolution = $this->resolve($request->renderer->order, $presentation->candidates);
+        $order = $request->renderer->order;
+        $candidates = $presentation->candidates;
+        if ($this->resolutions === null) {
+            $resolution = $this->resolve($order, $candidates);
+        } else {
+            $key = serialize([$order, $candidates]);
+            $resolution = $this->resolutions[$key] ??= $this->resolve($order, $candidates);
+        }
         $html = $this->stack->render(
             $request,
             fn(): string => $this->view->renderTemplate(

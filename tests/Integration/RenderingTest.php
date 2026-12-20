@@ -95,6 +95,23 @@ final class RenderingTest extends CraftTestCase
         $html = $this->view->renderString($template, compact('entry'));
         self::assertStringContainsString('default:/themes/forest/logo.svg', $html);
         self::assertStringContainsString('secondary:/themes/forest/logo.svg', $html);
+        self::assertStringContainsString('de-CH', $html);
+        self::assertStringContainsString('en-US', $html);
+    }
+
+    public function testDraftAndCanonicalEntryKeepTheirOwnContent(): void
+    {
+        $page = Entry::find()->section('home')->status(null)->one();
+        self::assertInstanceOf(Entry::class, $page);
+        $page->setFieldValue('heading', 'Published heading');
+        self::assertTrue($this->app->getElements()->saveElement($page));
+        $draft = $this->app->getDrafts()->createDraft($page, null, 'Preview');
+        self::assertInstanceOf(Entry::class, $draft);
+        $draft->setFieldValue('heading', 'Draft heading');
+        self::assertTrue($this->app->getElements()->saveElement($draft));
+        $html = $this->view->renderString('{{ weave.view([draft, page]) }}', compact('draft', 'page'));
+        self::assertMatchesRegularExpression('/Draft heading.*Published heading/s', $html);
+        self::assertSame(2, substr_count($html, 'class="entry--home"'));
     }
 
     public function testTrueCycleFailsAndStackUnwindsForSiblings(): void

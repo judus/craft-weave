@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Test the working tree as a ZIP in a clean consumer without touching the developer's index.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+case "${1:-}" in
+    fresh|minimum|locked) ;;
+    *) echo 'Expected fresh, minimum or locked' >&2; exit 2 ;;
+esac
+scratch=$(mktemp -d /tmp/weave-package-XXXXXXXX)
+trap 'rm -rf -- "$scratch"' EXIT
+(
+    export GIT_INDEX_FILE="$scratch/index" GIT_OBJECT_DIRECTORY="$scratch/objects"
+    mkdir "$GIT_OBJECT_DIRECTORY"
+    git add -- .
+    git archive --format=zip --output="$scratch/weave.zip" "$(git write-tree)"
+)
+mkdir -p "$scratch/tests/craft"
+cp -R tests/{Integration,Lifecycle,Support,run-craft} "$scratch/tests/"
+cp -R tests/craft/{composer.json,config,console.php,phpunit.xml,templates,themes} "$scratch/tests/craft/"
+if [[ $1 == locked ]]; then cp tests/craft/composer.lock "$scratch/tests/craft/"; fi
+cd "$scratch"
+php tests/Support/package.php "$1"
+cd tests/craft
+update=(composer update --no-install --no-plugins --no-scripts --no-interaction --no-progress)
+case "$1" in
+    # The offline package repository has no advisory feed. Audit the lock separately against Packagist.
+    locked) "${update[@]}" maduser/craft-weave --no-audit ;;
+    minimum|fresh) "${update[@]}" ;;
+esac
+composer install --no-scripts --no-interaction --no-progress --prefer-dist
+test -f vendor/maduser/craft-weave/src/Plugin.php
+test ! -L vendor/maduser/craft-weave
+cd ../..
+bash tests/run-craft Integration,Lifecycle
+if [[ $1 != locked ]]; then composer --working-dir=tests/craft audit --locked --no-dev; fi

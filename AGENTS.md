@@ -1,0 +1,29 @@
+# Weave agent handoff
+
+This is the plugin repository. Its sibling `weave-demo` is a separate, optional proof of concept. Both are local Git repositories on main. Read the working trees before starting. The owner deferred licensing, price, release, public repositories and Store submission. The demo is outside the distribution. Keep technical handoff here. Do not add onboarding, marketing pages or a website for this phase.
+
+## Local verification
+
+- Run `composer install` and `composer check` on PHP 8.4 with the extensions and local MariaDB tools listed in README. The root lock is for tooling. The isolated Craft host uses PHPUnit 11 and a separate lock resolved for PHP 8.2. Keep its dependency graph compatible with 8.2 when refreshing it.
+- `composer check` covers manifests, shell syntax, coding standards, PHPStan, unit and Twig tests, isolated integration and lifecycle tests, and a second run of the two Craft suites from an installed ZIP. Count the second run separately. Each Craft run starts its own socket-only MariaDB instance and generates credentials. Never point the runner at a project database. The schema placeholder in project.yaml belongs to the disposable new installation and is filled once before install.
+- For a focused test run `composer test:host` then `bash tests/run-craft Integration --filter RenderingTest`. The suite boots an isolated console application per test with site Twig. Saved drafts and two locales are covered. Browser preview tokens and control panel interaction need separate acceptance checks.
+- `composer test:package` works without the sibling project or root dev dependencies. It exports the working tree with a temporary Git index and object directory, checks the ZIP contents, installs the ZIP through Composer and runs the same Craft suites. The lock supplies all dependencies except Weave. The temporary offline repository cannot provide advisory data. Run the online checks separately.
+- `composer profile` uses 1, 25 and 100 distinct in-memory entries. Compare medians and output hashes on the same host. The session SELECT counter excludes fixture construction and warmup. No elapsed-time threshold belongs in CI.
+- The read-only GitHub Actions workflow checks the locked archive on PHP 8.2 through 8.5. Manual and weekly runs also try the declared Craft floor and the newest resolvable Craft 5 and audit the runtime lock. It never publishes. Verify the first hosted run separately.
+
+## Ownership and invariants
+
+- Settings validates input before assignment. Sources owns source order and the private template roots. The active theme comes from the scoped renderer, including cross-site rendering. A shared library and an inherited theme have different lookup rules.
+- SiteTwig couples registration and loader attachment. Its reflection of Craft's existing site Twig environment is version-sensitive. Run the earlier-initialization, recreation and control panel tests on Craft upgrades.
+- TemplateName owns explicit `@weave/source/path.twig` names. Renderer.template accepts an extensionless logical path. A private miss must stay private. Presentation controls candidate specificity and CSS identity. Templates resolves candidates before source order and retains the same result for hints.
+- Cache only successful template decisions for the outer render batch. Source order and the full candidate list are both significant. Never cache rendered content, field visibility, query results or errors. RenderRequest and RenderStack own cycle detection. Keep exception cleanup and mixed-theme tests.
+- Validate variants before touching iterable input. A null optional value yields empty output. Item templates own whether their body has content. Collection wrappers receive nonempty rendered items. No implicit relation rendering, asset transforms or editor-specific defaults.
+- The seeded demo proves ordinary and eager-loaded rendering. Preserve project ownership of queries. Banshee is an optional independent consumer. Production data and external backups are unnecessary for this suite.
+
+## Distribution boundary
+
+Run `composer check:distribution` for the local gate plus clean package resolution, runtime audit and strict manifest validation. It stops on first failure. For independent evidence run `composer check:fresh`, `bash tests/run-package minimum`, `composer audit --locked --no-dev` and `composer validate --strict`. These depend on live package metadata. A timeout or failed audit is inconclusive. Keep Composer's advisory policy enabled.
+
+At this handoff the Craft floor is 5.12.6, the first patch addressing GHSA-vr5f-x4ch-vcpx in 5.12. The locked Yii dependency has outstanding advisories. Recheck upstream before distribution. When a compatible fix is available, resolve and audit root, isolated host and consumer locks, then repeat all checks. The local fixture's proprietary license belongs only to the fixture.
+
+The owner still needs to choose license and pricing. After that decision verify the license file, manifest, attribution, support and issue links, changelog and listing details against the actual repository. Verify a hosted CI run and the real distribution ZIP before tagging. The package has no hardcoded release version. Keep release and submission separate from verification.

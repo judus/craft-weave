@@ -4,3 +4,4 @@
 /.env
 /.phpstan-cache/
 /tests/craft/vendor/
+node_modules/

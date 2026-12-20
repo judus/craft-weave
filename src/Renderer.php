@@ -90,23 +90,26 @@ final class Renderer
     public function items(Entry|iterable|null $entries, FieldInterface $field, ?string $variant = null): Markup
     {
         $variant = PresentationName::variant($variant);
-        $handle = (string)$field->handle;
-        $presentation = Presentation::item($handle, $variant);
-        $members = [];
-        $items = [];
-        foreach (self::sequence($entries) as $entry) {
-            $request = RenderRequest::element($this, $presentation, $entry, $field);
-            $members[] = $request->member();
-            $html = $this->templates->render($request, compact('entry', 'field'));
-            if (trim((string)$html) !== '') {
-                $items[] = $html;
+        return $this->templates->batch(function () use ($entries, $field, $variant): Markup {
+            $handle = (string)$field->handle;
+            $presentation = Presentation::item($handle, $variant);
+            $members = [];
+            $items = [];
+            foreach (self::sequence($entries) as $entry) {
+                $request = RenderRequest::element($this, $presentation, $entry, $field);
+                $members[] = $request->member();
+                $html = $this->templates->render($request, compact('entry', 'field'));
+                if (trim((string)$html) !== '') {
+                    $items[] = $html;
+                }
             }
-        }
-        if ($items === []) {
-            return new Markup('', 'UTF-8');
-        }
-        $collection = RenderRequest::collection($this, Presentation::collection($handle, $variant), $field, $members);
-        return $this->templates->render($collection, compact('items', 'field'));
+            if ($items === []) {
+                return new Markup('', 'UTF-8');
+            }
+            $wrapper = Presentation::collection($handle, $variant);
+            $collection = RenderRequest::collection($this, $wrapper, $field, $members);
+            return $this->templates->render($collection, compact('items', 'field'));
+        });
     }
 
     public function item(Entry $entry, FieldInterface $field, ?string $variant = null): Markup
@@ -132,15 +135,17 @@ final class Renderer
      */
     private function entries(Entry|iterable|null $entries, callable $presentation): Markup
     {
-        $html = '';
-        foreach (self::sequence($entries) as $entry) {
-            $request = RenderRequest::element($this, $presentation($entry), $entry);
-            $part = $this->templates->render($request, ['entry' => $entry, 'field' => null]);
-            if (trim((string)$part) !== '') {
-                $html .= $part;
+        return $this->templates->batch(function () use ($entries, $presentation): Markup {
+            $html = '';
+            foreach (self::sequence($entries) as $entry) {
+                $request = RenderRequest::element($this, $presentation($entry), $entry);
+                $part = $this->templates->render($request, ['entry' => $entry, 'field' => null]);
+                if (trim((string)$part) !== '') {
+                    $html .= $part;
+                }
             }
-        }
-        return new Markup($html, 'UTF-8');
+            return new Markup($html, 'UTF-8');
+        });
     }
 
     /** @param Asset|iterable<Asset>|null $asset */
@@ -169,10 +174,12 @@ final class Renderer
     public function assets(?iterable $assets, ?string $variant = null): Markup
     {
         $variant = PresentationName::variant($variant);
-        $html = '';
-        foreach ($assets ?? [] as $asset) {
-            $html .= $this->renderAsset($asset, $variant);
-        }
-        return new Markup($html, 'UTF-8');
+        return $this->templates->batch(function () use ($assets, $variant): Markup {
+            $html = '';
+            foreach ($assets ?? [] as $asset) {
+                $html .= $this->renderAsset($asset, $variant);
+            }
+            return new Markup($html, 'UTF-8');
+        });
     }
 }

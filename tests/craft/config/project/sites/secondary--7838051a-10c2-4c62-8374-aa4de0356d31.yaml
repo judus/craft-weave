@@ -2,7 +2,7 @@ baseUrl: https://secondary.example.test/
 enabled: true
 handle: secondary
 hasUrls: true
-language: en-US
+language: de-CH
 name: 'Secondary'
 primary: false
 siteGroup: 0ddc8d39-62f5-465a-92be-1153bb599f77 # Secondary

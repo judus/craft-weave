@@ -6,7 +6,7 @@
         "maduser/craft-weave": "dev-main"
     },
     "require-dev": {
-        "phpunit/phpunit": "^12.5"
+        "phpunit/phpunit": "^11.5"
     },
     "repositories": [
         {

@@ -70,6 +70,11 @@ install_site() {
         exit 1
     }
 }
+if [[ $suite == Profile ]]; then
+    install_site weave
+    run_php tests/Support/profile.php
+    exit
+fi
 if [[ $suite == *Integration* ]]; then install_site weave; fi
 if [[ $suite == *Lifecycle* ]]; then install_site blank; fi
 run_php tests/craft/vendor/bin/phpunit -c tests/craft/phpunit.xml --testsuite "$suite" "$@"
