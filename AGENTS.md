@@ -30,6 +30,10 @@ The browser’s DOM is an index into the source code. A developer inheriting an 
 - Validate variants before touching iterable input. A null optional value yields empty output. Item templates own whether their body has content. Collection wrappers receive nonempty rendered items. Render only escaped titles for Entries, Tags and Categories. Keep asset transforms in themes. The CKEditor template uses its native markup without a hard dependency.
 - The seeded demo proves ordinary and eager-loaded rendering. Preserve project ownership of queries. Banshee is an optional independent consumer. Production data and external backups are unnecessary for this suite.
 
+## Field selection
+
+`FieldSelection` validates the whole request before rendering. Keep one strict `contentTab` for automatic selection. `tabs` is an ordered list of stored tab names. `only` sets field order and can cross tabs unless explicitly scoped. `without` applies last. The demo checks explicit selection separately from its public pages. Never infer publication from editor visibility or special-case metadata handles.
+
 ## Stock templates
 
 Use a project theme directly over Weave by default. An optional base theme is an inherited source using `extends`. Keep layout semantics and reusable components in themes. Built-in structural wrappers are flat classed divs. Resolve field wrappers with `weave.template('fields/_base')` so a theme can replace them. The generic field template never prints the value, including for Users, Addresses and JSON. With dev hints it identifies the missing renderer. Preserve handle overrides for ambiguous classes. Never mask errors in chosen templates. Keep the unwrapped Matrix stream, strict explicit paths and empty item suppression. Exercise both direct and inherited use in the isolated Craft suite.

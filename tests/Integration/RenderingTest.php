@@ -254,6 +254,30 @@ final class RenderingTest extends CraftTestCase
         $this->assertCycle($template, compact('rows', 'field'), 'items--services--cycle');
     }
 
+    public function testExplicitTabsUseCallerOrderAndKeepTheDefaultScopeLocal(): void
+    {
+        $entry = $this->entry('samplePage', 'home');
+        $entry->setFieldValues(['introText' => 'Introduction', 'editorNote' => 'Note']);
+        $twig = '{{ weave.fields(entry, {tabs: ["Internal", "Content"]}) }}';
+        $html = $this->view->renderString($twig, compact('entry'));
+        self::assertMatchesRegularExpression('/Note.*Introduction/s', $html);
+        $default = $this->view->renderString('{{ weave.fields(entry) }}', compact('entry'));
+        self::assertStringContainsString('Introduction', $default);
+        self::assertStringNotContainsString('Note', $default);
+    }
+
+    public function testUnknownSecondTabFailsBeforeAnyFieldIsRendered(): void
+    {
+        $entry = $this->entry('samplePage', 'home');
+        $entry->setFieldValue('introText', 'Never rendered');
+        $this->view->on(View::EVENT_BEFORE_RENDER_TEMPLATE, static function (TemplateEvent $event): void {
+            self::fail('Rendered a template before validating all tabs: ' . $event->template);
+        });
+        $this->expectException(RuntimeError::class);
+        $this->expectExceptionMessage('Unknown field layout tab: Typo');
+        $this->view->renderString('{{ weave.fields(entry, {tabs: ["Content", "Typo"]}) }}', compact('entry'));
+    }
+
     public function testEditorVisibilityAndExplicitPublicationSelectionAreIndependent(): void
     {
         $entry = $this->entry('samplePage', 'home');

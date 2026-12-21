@@ -18,7 +18,7 @@ The generic entry template emits a single classed `div` and calls `weave.fields(
 
 | Call | Result |
 | --- | --- |
-| `weave.fields(entry)` | Nonempty custom fields in public tab order |
+| `weave.fields(entry)` | Nonempty custom fields on the configured content tab |
 | `weave.field(entry, 'heading')` | Explicit selection of a single layout handle |
 | `weave.view(elements, 'teaser')` | Native presentation of each Craft element in order |
 | `weave.view(entry.coverImage.one(), 'hero')` | One selected asset |
@@ -37,11 +37,15 @@ Omit the variant or pass `null` for the default presentation. Weave normalizes v
 
 ```twig
 {{ weave.fields(entry, { only: ['introText', 'heading'] }) }}
-{{ weave.fields(entry, { tab: 'Content', without: ['heading'] }) }}
-{{ weave.fields(entry, { tab: 'Contact', only: ['phone', 'email'] }) }}
+{{ weave.fields(entry, { tabs: ['Content', 'Media'], without: ['heading'] }) }}
+{{ weave.fields(entry, { tabs: ['Contact'], only: ['phone', 'email'] }) }}
 ```
 
-Automatic rendering requires the configured content tab even on a single-tab layout. An explicit `only` or `field()` can select across tabs. Pass a tab to constrain that selection. An empty list renders nothing. Unknown tabs, options, duplicate requests and out-of-scope handles fail before rendering. Exclusions apply last. Craft determines whether each field is empty.
+- Automatic rendering selects only `contentTab` (default `Content`). A missing default is an error even when the layout has just one tab.
+- `tabs` uses exact stored tab names in the requested order, then Craft’s field order within each tab. Use a list even for one tab. The old `tab` option is invalid.
+- `only` selects fields in the supplied handle order across the layout, or within the specified `tabs`. `weave.field()` is an explicit single-handle selection.
+- `tabs: []` selects no tabs. `only: []` selects no fields. `without` subtracts handles last. Craft determines which values are empty.
+- Options must be lists of unique, nonblank strings. Unknown options, missing tabs and handles outside the selected scope fail before any field renders.
 
 Choose public content deliberately. An editorial tab is an authoring convention. Access control remains the responsibility of the site. Keep internal data off the public tab and avoid rendering a whole related entry when you only need a teaser.
 

@@ -15,39 +15,41 @@ final class FieldSelection
      */
     public static function select(array $tabs, string $defaultTab, array $options): array
     {
-        $unknown = array_diff(array_keys($options), ['tab', 'only', 'without']);
+        $keys = ['tabs', 'only', 'without'];
+        $unknown = array_diff(array_keys($options), $keys);
         if ($unknown !== []) {
             throw new InvalidArgumentException('Unknown field options: ' . implode(', ', $unknown));
         }
 
         $selection = [];
-        foreach (['only', 'without'] as $key) {
+        foreach ($keys as $key) {
             if (!array_key_exists($key, $options)) {
                 continue;
             }
-            $handles = $options[$key];
-            if (!is_array($handles) || !array_is_list($handles)) {
-                throw new InvalidArgumentException("$key must be a list of field handles.");
+            $names = $options[$key];
+            if (!is_array($names) || !array_is_list($names)) {
+                throw new InvalidArgumentException("$key must be a list.");
             }
-            foreach ($handles as $handle) {
-                if (!is_string($handle) || $handle === '') {
-                    throw new InvalidArgumentException("$key must contain nonempty strings.");
+            foreach ($names as $name) {
+                if (!is_string($name) || trim($name) === '') {
+                    throw new InvalidArgumentException("$key must contain nonblank strings.");
                 }
             }
-            if (count($handles) !== count(array_unique($handles))) {
-                throw new InvalidArgumentException("Duplicate field in $key.");
+            if (count($names) !== count(array_unique($names))) {
+                throw new InvalidArgumentException("Duplicate value in $key.");
             }
-            $selection[$key] = $handles;
+            $selection[$key] = $names;
         }
 
-        if (isset($selection['only']) && !array_key_exists('tab', $options)) {
+        // Explicit handles may cross tabs unless the caller also constrained the scope.
+        if (isset($selection['only']) && !isset($selection['tabs'])) {
             $scope = array_merge([], ...array_values($tabs));
         } else {
-            $tab = array_key_exists('tab', $options) ? $options['tab'] : $defaultTab;
-            if (!is_string($tab) || $tab === '') {
-                throw new InvalidArgumentException('Expected a nonempty tab name.');
+            $scope = [];
+            foreach ($selection['tabs'] ?? [$defaultTab] as $name) {
+                $fields = $tabs[$name] ?? throw new InvalidArgumentException("Unknown field layout tab: $name.");
+                array_push($scope, ...$fields);
             }
-            $scope = $tabs[$tab] ?? throw new InvalidArgumentException("Unknown field layout tab: $tab.");
         }
 
         $only = $selection['only'] ?? $scope;
