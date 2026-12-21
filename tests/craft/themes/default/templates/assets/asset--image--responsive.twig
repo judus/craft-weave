@@ -1,0 +1,4 @@
+{% include weave.template('assets/_picture') with {
+    image: weave.image(item, 'sample'),
+    attributes: attributes|merge({alt: item.alt})
+} %}

@@ -1,3 +1,6 @@
 {% if item.url %}
-    <img{{ attr(attributes) }} src="{{ item.url|e }}" alt="{{ (item.alt ?? '')|e }}"{% if item.width and item.height %} width="{{ item.width }}" height="{{ item.height }}"{% endif %}>
+    {% include weave.template('assets/_picture') with {
+        image: weave.image(item),
+        attributes: attributes|merge({alt: item.alt ?? ''})
+    } %}
 {% endif %}

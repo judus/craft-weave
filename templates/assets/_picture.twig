@@ -1,0 +1,5 @@
+{% if image.sources %}<picture>
+    {% for source in image.sources %}{{ tag('source', source) }}{% endfor %}
+{% endif %}
+{{ tag('img', image.attributes|merge(attributes)) }}
+{% if image.sources %}</picture>{% endif %}

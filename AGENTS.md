@@ -34,6 +34,10 @@ The browser’s DOM is an index into the source code. A developer inheriting an 
 
 Use a project theme directly over Weave by default. An optional base theme is an inherited source using `extends`. Keep layout semantics and reusable components in themes. Built-in structural wrappers are flat classed divs. Resolve field wrappers with `weave.template('fields/_base')` so a theme can replace them. The generic field template never prints the value, including for Users, Addresses and JSON. With dev hints it identifies the missing renderer. Preserve handle overrides for ambiguous classes. Never mask errors in chosen templates. Keep the unwrapped Matrix stream, strict explicit paths and empty item suppression. Exercise both direct and inherited use in the isolated Craft suite.
 
+## Responsive images
+
+Keep preset selection explicit. `ImagePresets` reads trusted source-root `images.php` files in active theme order, on first use and shares them across scoped renderers. `ImagePreset` validates each whole definition. Never merge a parent preset or inherit transform properties across media queries. `Images` prepares attributes for one image using Craft and registers the native cache dependency. Themes control asset selection, variants, alt text, loading and markup through Twig. The stock partial is `assets/_picture.twig`. Exercise `ImageTest` for resolution, rendering, invalid input and cache invalidation.
+
 ## Element views and collections
 
 - See `docs/rendering-plan.md` and the API tables in README. `ElementTypes` lazily combines Craft discovery, package events and project options. Inspect with `php craft weave/elements`. Keep native identity in the registry, structural roles in the renderer and specificity in `Presentation`.

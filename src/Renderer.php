@@ -6,19 +6,25 @@ namespace Maduser\Craft\Weave;
 
 use craft\base\ElementInterface;
 use craft\base\FieldInterface;
+use craft\elements\Asset;
 use craft\elements\Entry;
 use craft\services\Elements;
 use InvalidArgumentException;
 use LogicException;
 use Twig\Markup;
 
-/** Explicit Twig surface. Native Craft partials never pass through this renderer automatically. */
+/**
+ * Explicit Twig surface. Native Craft partials never pass through this renderer automatically.
+ *
+ * @phpstan-import-type Data from Images
+ */
 final class Renderer
 {
     /** @var non-empty-list<string> */
     public readonly array $order;
 
     private readonly ElementTypes $types;
+    private readonly Images $images;
 
     public function __construct(
         private readonly Templates $templates,
@@ -26,15 +32,31 @@ final class Renderer
         private readonly Sources $sources,
         private readonly Elements $elements,
         string $theme,
-        ?ElementTypes $types = null
+        ?ElementTypes $types = null,
+        ?Images $images = null
     ) {
+        $this->images = $images ?? new Images(new ImagePresets($sources), $elements);
         $this->types = $types ?? new ElementTypes($elements);
         $this->order = $sources->order($theme);
     }
 
     public function theme(string $name): self
     {
-        return new self($this->templates, $this->fields, $this->sources, $this->elements, $name, $this->types);
+        return new self(
+            $this->templates,
+            $this->fields,
+            $this->sources,
+            $this->elements,
+            $name,
+            $this->types,
+            $this->images
+        );
+    }
+
+    /** @return Data */
+    public function image(Asset $asset, ?string $preset = null): array
+    {
+        return $this->images->prepare($asset, $preset, $this->order);
     }
 
     /** A stable key for one saved subject. Craft owns the fragment and its dependencies. */

@@ -12,6 +12,8 @@ final class Sources
 {
     /** @var array<string, string> */
     public readonly array $directories;
+    /** @var array<string, string> Registered roots, independent of symlinks inside templates/. */
+    public readonly array $roots;
     /** @var array<string, string> */
     private array $urls = [];
     /** @var array<string, non-empty-list<string>> */
@@ -20,7 +22,8 @@ final class Sources
     /** @param array<array-key, mixed> $definitions */
     public function __construct(array $definitions, string $base, public readonly string $defaultTheme = 'default')
     {
-        $directories = ['weave' => dirname(__DIR__) . '/templates'];
+        $roots = ['weave' => dirname(__DIR__)];
+        $directories = ['weave' => $roots['weave'] . '/templates'];
         $parents = $libraries = [];
         $implicit = $definitions === [];
         if ($implicit) {
@@ -52,6 +55,7 @@ final class Sources
             if (in_array($directory, $directories, true)) {
                 throw new InvalidConfigException("Duplicate Weave template directory at sources.$name.path.");
             }
+            $roots[$name] = $path;
             $directories[$name] = $directory;
             $url = self::expand($options['publicUrl'], "sources.$name.publicUrl");
             if (!preg_match('~^(?:/(?!/)|https?://[^/?#\s]+(?:/|$))[^?#\s]*$~iD', $url)) {
@@ -80,6 +84,7 @@ final class Sources
             }
             $libraries[$name] = $uses;
         }
+        $this->roots = $roots;
         $this->directories = $directories;
         $this->buildOrders($parents, $libraries);
         if (!isset($this->orders[$defaultTheme])) {
