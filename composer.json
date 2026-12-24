@@ -1,8 +1,27 @@
 {
     "name": "maduser/craft-weave",
-    "description": "Render Craft entries, fields, collections and assets with convention-based Twig templates and inherited themes.",
+    "description": "Render Craft CMS content with Twig templates, predictable CSS classes and theme inheritance.",
     "type": "craft-plugin",
+    "keywords": [
+        "craftcms",
+        "twig",
+        "templates",
+        "themes",
+        "rendering"
+    ],
+    "homepage": "https://github.com/judus/craft-weave",
     "license": "proprietary",
+    "authors": [
+        {
+            "name": "Julien Duseyau",
+            "homepage": "https://github.com/judus"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/judus/craft-weave/issues",
+        "source": "https://github.com/judus/craft-weave",
+        "docs": "https://github.com/judus/craft-weave#readme"
+    },
     "require": {
         "php": "^8.2",
         "craftcms/cms": "^5.12.8"
@@ -21,7 +40,7 @@
         "name": "Weave",
         "handle": "weave",
         "class": "Maduser\\Craft\\Weave\\Plugin",
-        "developer": "Julien Duseyau"
+        "developerUrl": "https://github.com/judus"
     },
     "config": {
         "allow-plugins": {

@@ -37,10 +37,11 @@ if (!$manifest) {
 }
 $plugin = json_decode($manifest, true, flags: JSON_THROW_ON_ERROR);
 $license = $archive->getFromName('LICENSE.md');
+$author = $plugin['authors'][0]['name'] ?? null;
 if (
     ($plugin['license'] ?? null) !== 'proprietary' || !$license
     || !str_starts_with($license, '# The Craft License')
-    || !str_contains($license, 'Copyright © ' . $plugin['extra']['developer'])
+    || !is_string($author) || $author === '' || !str_contains($license, 'Copyright © ' . $author)
 ) {
     throw new RuntimeException('Missing or inconsistent Craft license in the distribution.');
 }

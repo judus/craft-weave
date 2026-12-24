@@ -18,15 +18,15 @@ See the [review and test evidence](release-review.md). Repeat verification after
 
 - [x] Choose the [Craft License](../LICENSE.md) for the entire package. One edition includes every feature. Each production project costs $29 USD with one year of updates included. Additional years of updates are optional at $9 USD each.
 - [x] Add `LICENSE.md` and declare `proprietary` in Composer. Refresh both path package locks and verify the archive and published license notices.
-- [ ] Create `CHANGELOG.md`.
-- [ ] Finalize Composer metadata, support and issue links.
+- [x] Set the Composer author to Julien Duseyau. Use the personal GitHub repository `judus/craft-weave` for the homepage, source, README and GitHub Issues. Keep the package name `maduser/craft-weave`.
 - [ ] Review the existing plugin icon.
 - [ ] Prepare public documentation from the technical reference. Replace the local development notice and verify the install instructions against the published package.
 - [ ] Prepare the Store description, keywords and categories.
+- [ ] Create `CHANGELOG.md` last, before tagging the first release.
 
 ## 3. Actual publication
 
-- [ ] Create the public GitHub repository.
+- [ ] Create the public repository `judus/craft-weave` on the personal GitHub account. Enable Issues and verify the homepage, source, README and issue links as a signed-out visitor.
 - [ ] Verify GitHub Actions across PHP 8.2–8.5 and inspect the actual GitHub archive.
 - [ ] Register `maduser/craft-weave` on Packagist and verify automatic updates. This is a project choice and optional for the Store.
 - [ ] Set up the Craft Console organization and GitHub integration.
