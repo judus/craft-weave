@@ -318,9 +318,24 @@ Nested Weave renders receive the same renderer, even for entries from another si
 
 Weave loads only `.twig` templates. Store inline SVG markup in a Twig template like `icons/logo.twig`. Ordinary names such as `_default/layout/styles` go to Craft, including site-specific partials. Weave does not register public template routes. Clear compiled templates after changing source registrations or updating the plugin.
 
+### Publishing resources
+
+```sh
+php craft weave/publish/templates base
+php craft weave/publish/templates forest
+php craft weave/publish/frontend forest
+cd themes/forest/frontend
+npm install
+npm run dev
+```
+
+Each command works independently. The target is `themes/<theme>/templates/` or `themes/<theme>/frontend/` under the Craft project root. Use a lowercase kebab-case handle other than `weave`. Registration is separate. Existing destination files or symlinks on the destination path stop publication before copying. The commands leave unrelated files, source registration and inheritance alone.
+
+The copies belong to the project. Remove local Twig files for which the parent should win. The frontend includes plain CSS, `package.json` and `vite.config.js`. Run `npm run build` in that frontend to produce the theme’s `dist/assets/` and `dist/.vite/manifest.json`. The project chooses how to serve those assets and how to integrate a development server. Weave never starts Node.
+
 ### Frontend assets
 
-The plugin keeps stock Twig under `themes/weave/templates/` and optional native CSS under `themes/weave/frontend/css/`. Rendering needs only the templates. Weave neither publishes assets nor inserts stylesheet tags. The reserved `weave` source has no public URL.
+The plugin keeps stock Twig under `themes/weave/templates/` and optional native CSS under `themes/weave/frontend/css/`. Rendering needs only the templates. Weave inserts no stylesheet tags and leaves public deployment to the project. The reserved `weave` source has no public URL.
 
 A project can start with its own CSS, import selected files, or publish the entire stock CSS directory and link its `main.css` first. Preserve the relative paths for native imports. The example uses ordinary selectors and import order. `main.css` loads variables, native HTML defaults, page layout and then styles named after generated classes. Each theme owns its frontend entry point and any build tools.
 

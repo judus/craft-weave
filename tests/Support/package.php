@@ -7,7 +7,8 @@ $archive = new ZipArchive();
 if ($archive->open('weave.zip') !== true) {
     throw new RuntimeException('Could not open distribution archive.');
 }
-$allowed = '~^(?:src/.*|themes/weave/templates/.+\.twig|themes/weave/frontend/css/.+\.css'
+$allowed = '~^(?:src/.*|themes/weave/templates/.+\.twig'
+    . '|themes/weave/frontend/(?:css/.+\.css|package\.json|vite\.config\.js)'
     . '|composer\.json|(?:README|CHANGELOG|LICENSE)\.md|LICENSE\.txt)$~D';
 for ($i = 0; $i < $archive->numFiles; $i++) {
     $path = $archive->getNameIndex($i);
