@@ -252,15 +252,17 @@ templates/
     index.twig
     forest.twig
 themes/
-    default/templates/
-        layout/styles.twig
-        blocks/block--hero.twig
-    forest/templates/
-        layout/styles.twig
-        fields/field--heading.twig
+    default/
+        templates/layout/styles.twig
+        templates/blocks/block--hero.twig
+        frontend/css/main.css
+    forest/
+        templates/layout/styles.twig
+        templates/fields/field--heading.twig
+        frontend/css/main.css
 web/themes/
-    default/studio.css
-    forest/site.css
+    default/css/
+    forest/css/
 ```
 
 Register sources in `config/weave.php`. The optional `path` points to the source root, one level above `templates/`. This example assumes an installed news package.
@@ -318,11 +320,17 @@ Weave loads only `.twig` templates. Store inline SVG markup in a Twig template l
 
 ### Frontend assets
 
+The plugin keeps stock Twig under `themes/weave/templates/` and optional native CSS under `themes/weave/frontend/css/`. Rendering needs only the templates. Weave neither publishes assets nor inserts stylesheet tags. The reserved `weave` source has no public URL.
+
+A project can start with its own CSS, import selected files, or publish the entire stock CSS directory and link its `main.css` first. Preserve the relative paths for native imports. The example uses ordinary selectors and import order. `main.css` loads variables, native HTML defaults, page layout and then styles named after generated classes. Each theme owns its frontend entry point and any build tools.
+
+`critical.css` is a separate example for projects that inline a subset of the styles. It reuses files from `main.css`. Resolve those imports before inlining and choose the subset for the actual page. The demo loads only the full entry points.
+
 In the shared `layout/styles.twig`, reference the asset published by the declaring source.
 
 ```twig
 {% block styles %}
-    <link rel="stylesheet" href="{{ weave.sourceUrl('studio.css') }}">
+    <link rel="stylesheet" href="{{ weave.sourceUrl('css/main.css') }}">
 {% endblock %}
 ```
 
@@ -332,15 +340,15 @@ The forest override can append a bundle for the active theme.
 {% extends weave.parentTemplate() %}
 {% block styles %}
     {{ parent() }}
-    <link rel="stylesheet" href="{{ weave.themeUrl('site.css') }}">
+    <link rel="stylesheet" href="{{ weave.themeUrl('css/main.css') }}">
 {% endblock %}
 ```
 
-Include that file with `{% include weave.template('layout/styles') %}`. Omit the child template to inherit unchanged, or supply a standalone replacement. The default public base is `/themes/{handle}`. Root-relative URLs, HTTP(S) bases and Yii aliases are supported. From a routed Craft template use `weave.themeUrl('site.css')` or explicitly name a source with `weave.sourceUrl('studio.css', 'default')`. Pass relative file paths. The project owns publishing, bundling and versioning. Weave never probes for a missing asset or silently switches bundles.
+Include that file with `{% include weave.template('layout/styles') %}`. Omit the child template to inherit unchanged, or supply a standalone replacement. The default public base is `/themes/{handle}`. Root-relative URLs, HTTP(S) bases and Yii aliases are supported. From a routed Craft template use `weave.themeUrl('css/main.css')` or explicitly name a source with `weave.sourceUrl('css/main.css', 'default')`. Pass relative file paths. The project owns publishing, bundling and versioning. Weave never probes for a missing asset or silently switches bundles.
 
 ## Debugging
 
-Set `hints` to true in development to see missed paths, the winning template and the suggested override in HTML comments. Hints require Craft dev mode. Missing native presentations and unsupported stock fields then show a marker with the suggested template and PHP type. Empty inputs and intentionally empty templates stay empty. While Craft collects fragment dependencies Weave suppresses both markers and hint comments. Render inside the tag for that protection. Broken templates and invalid configuration still raise errors. A circular render reports the active chain, including the theme and element IDs. For example, a forest theme may delegate a view to the default theme. If that view calls back into the same forest view for the same entry, Weave stops at the return call.
+Set `hints` to true in Craft dev mode to see the active theme and the paths Weave tried in lookup order. Each HTML comment marks misses with `[ ]` and the selected template with `[x]`. Missing native presentations and unsupported stock fields show a marker with the requested template name and PHP type. Empty inputs and intentionally empty templates stay empty. While Craft collects fragment dependencies Weave suppresses both markers and hint comments. Render inside the tag for that protection. Broken templates and invalid configuration still raise errors. A circular render reports the active chain, including the theme and element IDs. For example, a forest theme may delegate a view to the default theme. If that view calls back into the same forest view for the same entry, Weave stops at the return call.
 
 A request includes the active theme, presentation family, normalized name, field type and variant where applicable. Saved elements use their Craft ID and site ID. Unsaved elements use the object instance and site. A field, item or collection also identifies its field layout instance. The winning template and CSS class have no effect on cycle detection.
 

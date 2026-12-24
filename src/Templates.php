@@ -78,7 +78,7 @@ final class Templates
             foreach ($sources as $source) {
                 $name = TemplateName::inSource($source, $candidate);
                 if ($this->loader->exists((string)$name)) {
-                    $resolution = new TemplateResolution($misses[0] ?? $name, $name, $misses);
+                    $resolution = new TemplateResolution($order[0], $name, $misses);
                     if (isset($key)) {
                         $this->resolutions[$key] = $resolution;
                     }

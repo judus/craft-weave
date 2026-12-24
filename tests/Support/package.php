@@ -7,11 +7,27 @@ $archive = new ZipArchive();
 if ($archive->open('weave.zip') !== true) {
     throw new RuntimeException('Could not open distribution archive.');
 }
-$allowed = '~^(?:src/|templates/|composer\.json$|(?:README|CHANGELOG|LICENSE)\.md$|LICENSE\.txt$)~D';
+$allowed = '~^(?:src/.*|themes/weave/templates/.+\.twig|themes/weave/frontend/css/.+\.css'
+    . '|composer\.json|(?:README|CHANGELOG|LICENSE)\.md|LICENSE\.txt)$~D';
 for ($i = 0; $i < $archive->numFiles; $i++) {
     $path = $archive->getNameIndex($i);
-    if (!$path || !preg_match($allowed, $path)) {
+    if (!$path || (!str_ends_with($path, '/') && !preg_match($allowed, $path))) {
         throw new RuntimeException("Unexpected distribution file $path.");
+    }
+}
+if ($archive->locateName('themes/weave/templates/blocks/block.twig') === false) {
+    throw new RuntimeException('Missing stock block template.');
+}
+$css = 'themes/weave/frontend/css';
+foreach (['main.css', 'critical.css'] as $entry) {
+    $styles = $archive->getFromName("$css/$entry");
+    if (!$styles || !preg_match_all('~@import "\./([^"]+\.css)";~', $styles, $imports)) {
+        throw new RuntimeException("Missing stock imports in $entry.");
+    }
+    foreach ($imports[1] as $file) {
+        if ($archive->locateName("$css/$file") === false) {
+            throw new RuntimeException("Missing $file imported by $entry.");
+        }
     }
 }
 $manifest = $archive->getFromName('composer.json');

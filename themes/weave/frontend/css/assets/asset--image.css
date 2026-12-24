@@ -1,0 +1,5 @@
+.asset--image,
+[class^="asset--image--"] {
+    display: block;
+    block-size: auto;
+}

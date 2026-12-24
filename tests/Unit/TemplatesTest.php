@@ -65,12 +65,15 @@ final class TemplatesTest extends TestCase
         ], true);
         $request = Presentation::field('PlainText', 'heading');
         $result = $this->render($templates, $request);
-        self::assertStringEndsWith('shared', $result);
-        self::assertSame('shared', preg_replace('/<!--.*?-->/s', '', $result));
-        self::assertStringContainsString('miss @weave/default/fields/field--heading.twig', $result);
-        self::assertStringContainsString('used @weave/studio/fields/field--heading.twig', $result);
-        self::assertStringContainsString('override @weave/default/fields/field--plain-text--heading.twig', $result);
-        self::assertStringNotContainsString('@weave/weave/fields/field--heading.twig', $result);
+        self::assertSame(<<<'HTML'
+        <!-- Weave | theme default
+          [ ] @weave/default/fields/field--plain-text--heading.twig
+          [ ] @weave/studio/fields/field--plain-text--heading.twig
+          [ ] @weave/weave/fields/field--plain-text--heading.twig
+          [ ] @weave/default/fields/field--heading.twig
+          [x] @weave/studio/fields/field--heading.twig
+        -->shared
+        HTML, $result);
     }
 
     public function testTypesAndHandlesDoNotClaimEachOthersTemplates(): void

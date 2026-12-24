@@ -29,6 +29,17 @@ final class SourcesTest extends TestCase
         $sources->order('other');
     }
 
+    public function testStockThemeHasAPrivateTemplateRootAndNoPublicUrl(): void
+    {
+        $sources = new Sources([], self::BASE);
+        $root = dirname(__DIR__, 2) . '/themes/weave';
+        self::assertSame($root, $sources->roots['weave']);
+        self::assertSame("$root/templates", $sources->directories['weave']);
+        self::assertFileExists("$root/frontend/css/main.css");
+        $this->expectException(InvalidArgumentException::class);
+        $sources->url('weave', 'css/main.css');
+    }
+
     public function testImplicitDefaultAllowsBuiltInsBeforeTheFirstProjectOverride(): void
     {
         $loader = new SourceLoader(new Sources([], __DIR__));

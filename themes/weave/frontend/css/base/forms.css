@@ -1,0 +1,8 @@
+button, input, select, textarea {
+    max-inline-size: 100%;
+    font: inherit;
+}
+
+textarea {
+    resize: vertical;
+}

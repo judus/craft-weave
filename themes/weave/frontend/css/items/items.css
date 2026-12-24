@@ -1,0 +1,4 @@
+[class^="items--"] {
+    display: grid;
+    gap: var(--space);
+}

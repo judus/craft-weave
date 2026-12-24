@@ -1,0 +1,4 @@
+.entry,
+[class^="entry--"] {
+    overflow-wrap: anywhere;
+}

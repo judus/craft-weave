@@ -1,0 +1,9 @@
+table {
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: .5em .75em;
+    text-align: start;
+    vertical-align: top;
+}

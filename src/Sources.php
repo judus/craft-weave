@@ -22,7 +22,7 @@ final class Sources
     /** @param array<array-key, mixed> $definitions */
     public function __construct(array $definitions, string $base, public readonly string $defaultTheme = 'default')
     {
-        $roots = ['weave' => dirname(__DIR__)];
+        $roots = ['weave' => dirname(__DIR__) . '/themes/weave'];
         $directories = ['weave' => $roots['weave'] . '/templates'];
         $parents = $libraries = [];
         $implicit = $definitions === [];

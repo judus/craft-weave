@@ -18,9 +18,9 @@ If the change needs different markup, follow the same path in Twig.
 
 | Scope | Stylesheet | Template |
 | --- | --- | --- |
-| This variant | `styles/blocks/block--person--compact.css` | `templates/blocks/block--person--compact.twig` |
-| Person blocks | `styles/blocks/block--person.css` | `templates/blocks/block--person.twig` |
-| All blocks | `styles/blocks/block.css` | `templates/blocks/block.twig` |
+| This variant | `frontend/css/blocks/block--person--compact.css` | `templates/blocks/block--person--compact.twig` |
+| Person blocks | `frontend/css/blocks/block--person.css` | `templates/blocks/block--person.twig` |
+| All blocks | `frontend/css/blocks/block.css` | `templates/blocks/block.twig` |
 
 You’ve found the right part of the project before you’ve even met the developer who built it.
 
@@ -59,6 +59,8 @@ CSS can apply rules from all three levels at once. Here’s one way a theme coul
 With those styles loaded in that order, the compact card gets the smaller gap. You can ship the change without writing a line of Twig. If the client later wants the job title in a different place, add `block--person--compact.twig`. The stylesheet already has the right name and the selector still works.
 
 Weave supplies the presentation class and resolves Twig templates. The theme chooses how to organize, build and load its CSS. DevTools shows which rules actually apply.
+
+The demo’s Forest cover is a real example. Inspect `asset--image--cover-image` and open `assets/asset--image--cover-image.css` in Forest. It controls the crop. In Weave’s optional CSS, `assets/asset--image.css` sets the image display and `assets/asset.css` limits the width. Each file lives under its theme’s `frontend/css/`.
 
 ## What’s worth sharing?
 

@@ -8,7 +8,7 @@ final readonly class TemplateResolution
 {
     /** @param list<TemplateName> $misses */
     public function __construct(
-        public TemplateName $requested,
+        public string $theme,
         public TemplateName $winner,
         public array $misses,
     ) {
@@ -16,10 +16,10 @@ final readonly class TemplateResolution
 
     public function hint(): string
     {
-        $trace = "<!-- Weave\n  theme {$this->requested->source}\n";
+        $trace = "<!-- Weave | theme $this->theme\n";
         foreach ($this->misses as $miss) {
-            $trace .= "  miss $miss\n";
+            $trace .= "  [ ] $miss\n";
         }
-        return $trace . "  used $this->winner\n  override $this->requested\n-->";
+        return $trace . "  [x] $this->winner\n-->";
     }
 }

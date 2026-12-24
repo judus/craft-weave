@@ -1,0 +1,4 @@
+.asset,
+[class^="asset--"] {
+    max-inline-size: 100%;
+}
