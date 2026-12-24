@@ -19,9 +19,9 @@ See the [review and test evidence](release-review.md). Repeat verification after
 - [x] Choose the [Craft License](../LICENSE.md) for the entire package. One edition includes every feature. Each production project costs $29 USD with one year of updates included. Additional years of updates are optional at $9 USD each.
 - [x] Add `LICENSE.md` and declare `proprietary` in Composer. Refresh both path package locks and verify the archive and published license notices.
 - [x] Set the Composer author to Julien Duseyau. Use the personal GitHub repository `judus/craft-weave` for the homepage, source, README and GitHub Issues. Keep the package name `maduser/craft-weave`.
-- [ ] Review the existing plugin icon.
+- [x] Keep the [original icon](../src/icon.svg) after reviewing it at 20–64 px and with the Craft license badge.
 - [ ] Prepare public documentation from the technical reference. Replace the local development notice and verify the install instructions against the published package.
-- [ ] Prepare the Store description, keywords and categories.
+- [x] Prepare the [Store description, keywords and categories](plugin-store.md).
 - [ ] Create `CHANGELOG.md` last, before tagging the first release.
 
 ## 3. Actual publication
