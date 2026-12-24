@@ -18,11 +18,11 @@ use yii\helpers\FileHelper;
 final class PublishController extends Controller
 {
     /**
-     * Copy the stock Twig templates into themes/<theme>/templates.
+     * Copy the stock Twig templates into themes/<theme>/twig.
      */
-    public function actionTemplates(string $theme): int
+    public function actionTwig(string $theme): int
     {
-        return $this->publish($theme, 'templates');
+        return $this->publish($theme, 'twig');
     }
 
     /**
@@ -43,7 +43,7 @@ final class PublishController extends Controller
         }
 
         $source = $this->module->getSources()->roots['weave'] . "/$resource";
-        $files = $resource === 'templates'
+        $files = $resource === 'twig'
             ? FileHelper::findFiles($source, ['only' => ['*.twig']])
             : [
                 "$source/package.json",

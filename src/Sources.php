@@ -12,7 +12,7 @@ final class Sources
 {
     /** @var array<string, string> */
     public readonly array $directories;
-    /** @var array<string, string> Registered roots, independent of symlinks inside templates/. */
+    /** @var array<string, string> Registered roots, independent of symlinks inside twig/. */
     public readonly array $roots;
     /** @var array<string, string> */
     private array $urls = [];
@@ -23,7 +23,7 @@ final class Sources
     public function __construct(array $definitions, string $base, public readonly string $defaultTheme = 'default')
     {
         $roots = ['weave' => dirname(__DIR__) . '/themes/weave'];
-        $directories = ['weave' => $roots['weave'] . '/templates'];
+        $directories = ['weave' => $roots['weave'] . '/twig'];
         $parents = $libraries = [];
         $implicit = $definitions === [];
         if ($implicit) {
@@ -45,11 +45,11 @@ final class Sources
             $options += ['path' => "$base/themes/$name", 'publicUrl' => "/themes/$name", 'uses' => []];
             $path = self::expand($options['path'], "sources.$name.path");
             // An unconfigured installation can render built-ins before its first local override.
-            $directory = "$path/templates";
+            $directory = "$path/twig";
             if (!$implicit || file_exists($directory)) {
                 $directory = realpath($directory);
                 if ($directory === false || !is_dir($directory)) {
-                    throw new InvalidConfigException("Missing templates directory at sources.$name.path ($path).");
+                    throw new InvalidConfigException("Missing Twig directory at sources.$name.path ($path/twig).");
                 }
             }
             if (in_array($directory, $directories, true)) {

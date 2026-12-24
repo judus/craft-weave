@@ -34,7 +34,7 @@ final class SourcesTest extends TestCase
         $sources = new Sources([], self::BASE);
         $root = dirname(__DIR__, 2) . '/themes/weave';
         self::assertSame($root, $sources->roots['weave']);
-        self::assertSame("$root/templates", $sources->directories['weave']);
+        self::assertSame("$root/twig", $sources->directories['weave']);
         self::assertFileExists("$root/frontend/css/main.css");
         $this->expectException(InvalidArgumentException::class);
         $sources->url('weave', 'css/main.css');
@@ -57,7 +57,7 @@ final class SourcesTest extends TestCase
         self::assertFalse($loader->exists('layout'));
         self::assertFalse($loader->exists('@weave/weave/fields/types/unregistered.twig'));
         self::assertFalse($loader->exists('@weave/forest/layout.twig'));
-        self::assertFalse($loader->exists('@weave/default/../../forest/templates/layout.twig'));
+        self::assertFalse($loader->exists('@weave/default/../../forest/twig/layout.twig'));
         $this->expectException(InvalidArgumentException::class);
         $sources->url('default', '../private');
     }
@@ -67,7 +67,11 @@ final class SourcesTest extends TestCase
     {
         yield 'reserved' => [['weave' => []], 'reserved'];
         yield 'invalid handle' => [['../outside' => []], 'Invalid'];
-        yield 'missing directory' => [['unknown' => []], 'Missing templates'];
+        yield 'missing directory' => [['unknown' => []], 'Missing Twig directory'];
+        yield 'routed Craft templates only' => [
+            ['default' => ['path' => __DIR__ . '/../craft']],
+            'Missing Twig directory',
+        ];
         yield 'missing default' => [['studio' => []], 'Unknown default'];
         yield 'bad option' => [['default' => ['extend' => 'news']], 'Invalid options'];
         yield 'bad URL' => [['default' => ['publicUrl' => 'javascript:alert(1)']], 'Invalid publicUrl'];

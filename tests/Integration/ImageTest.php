@@ -155,7 +155,7 @@ final class ImageTest extends CraftTestCase
     {
         $base = $this->app->getPath()->getTempPath();
         foreach (['child', 'parent', 'library'] as $name) {
-            mkdir("$base/themes/$name/templates", 0700, true);
+            mkdir("$base/themes/$name/twig", 0700, true);
         }
         file_put_contents("$base/themes/child/images.php", "<?php return ['card' => ['transform' => ['width' => 0]]];");
         $valid = "<?php return ['card' => ['transform' => ['width' => 120]]];";

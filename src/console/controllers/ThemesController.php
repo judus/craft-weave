@@ -26,7 +26,7 @@ final class ThemesController extends Controller
             $this->stdout($name . $label . '  ' . implode(' -> ', $sources->order($name)) . "\n");
         }
         $local = Craft::getAlias('@root/themes');
-        foreach (glob("$local/*/templates", GLOB_ONLYDIR) ?: [] as $directory) {
+        foreach (glob("$local/*/twig", GLOB_ONLYDIR) ?: [] as $directory) {
             if (!in_array(realpath($directory), $sources->directories, true)) {
                 $this->stdout(basename(dirname($directory)) . " (unregistered)\n");
             }

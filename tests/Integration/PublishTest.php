@@ -35,11 +35,12 @@ final class PublishTest extends TestCase
         $config = Craft::getAlias('@root/config/weave.php');
         $before = file_get_contents($config);
 
-        self::assertSame(0, $this->publish($app, 'templates', 'new-site'));
+        self::assertSame(0, $this->publish($app, 'twig', 'new-site'));
+        self::assertDirectoryDoesNotExist("$theme/templates");
         self::assertDirectoryDoesNotExist("$theme/frontend");
         self::assertSame(0, $this->publish($app, 'frontend', 'new-site'));
         $files = [
-            'templates/blocks/block.twig',
+            'twig/blocks/block.twig',
             'frontend/package.json',
             'frontend/vite.config.js',
             'frontend/css/main.css',
@@ -86,13 +87,13 @@ final class PublishTest extends TestCase
     public function testRefusesNestedSymlinks(): void
     {
         $app = Host::boot();
-        $target = Craft::getAlias('@root/themes/linked/templates');
+        $target = Craft::getAlias('@root/themes/linked/twig');
         $outside = Craft::getAlias('@root/storage/elsewhere');
         FileHelper::createDirectory($target);
         FileHelper::createDirectory($outside);
         symlink($outside, "$target/blocks");
         try {
-            $this->publish($app, 'templates', 'linked');
+            $this->publish($app, 'twig', 'linked');
             self::fail('Followed a symlink.');
         } catch (Exception $error) {
             self::assertStringContainsString('local directory', $error->getMessage());

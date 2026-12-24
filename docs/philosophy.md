@@ -18,9 +18,9 @@ If the change needs different markup, follow the same path in Twig.
 
 | Scope | Stylesheet | Template |
 | --- | --- | --- |
-| This variant | `frontend/css/blocks/block--person--compact.css` | `templates/blocks/block--person--compact.twig` |
-| Person blocks | `frontend/css/blocks/block--person.css` | `templates/blocks/block--person.twig` |
-| All blocks | `frontend/css/blocks/block.css` | `templates/blocks/block.twig` |
+| This variant | `frontend/css/blocks/block--person--compact.css` | `twig/blocks/block--person--compact.twig` |
+| Person blocks | `frontend/css/blocks/block--person.css` | `twig/blocks/block--person.twig` |
+| All blocks | `frontend/css/blocks/block.css` | `twig/blocks/block.twig` |
 
 You’ve found the right part of the project before you’ve even met the developer who built it.
 

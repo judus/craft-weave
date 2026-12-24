@@ -7,7 +7,7 @@ $archive = new ZipArchive();
 if ($archive->open('weave.zip') !== true) {
     throw new RuntimeException('Could not open distribution archive.');
 }
-$allowed = '~^(?:src/.*|themes/weave/templates/.+\.twig'
+$allowed = '~^(?:src/.*|themes/weave/twig/.+\.twig'
     . '|themes/weave/frontend/(?:css/.+\.css|package\.json|vite\.config\.js)'
     . '|composer\.json|(?:README|CHANGELOG|LICENSE)\.md|LICENSE\.txt)$~D';
 for ($i = 0; $i < $archive->numFiles; $i++) {
@@ -16,7 +16,7 @@ for ($i = 0; $i < $archive->numFiles; $i++) {
         throw new RuntimeException("Unexpected distribution file $path.");
     }
 }
-if ($archive->locateName('themes/weave/templates/blocks/block.twig') === false) {
+if ($archive->locateName('themes/weave/twig/blocks/block.twig') === false) {
     throw new RuntimeException('Missing stock block template.');
 }
 $css = 'themes/weave/frontend/css';

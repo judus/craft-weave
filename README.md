@@ -166,7 +166,7 @@ return [
 ];
 ```
 
-- Each registered source may supply a trusted `images.php` beside `templates/`. The active theme's normal search order applies even in an inherited template. The first matching kebab-case key supplies the entire preset. Unknown keys, invalid configuration and raster transforms on SVG raise errors.
+- Each registered source may supply a trusted `images.php` beside `twig/`. The active theme's normal search order applies even in an inherited template. The first matching kebab-case key supplies the entire preset. Unknown keys, invalid configuration and raster transforms on SVG raise errors.
 - `transform` supplies the default size. Each optional media query declares an independent Craft transform with a positive integer width or height. The browser uses the first matching source. Put larger minimum widths first.
 - Only `formats` applies to every size. The last format supplies the default img. Omit formats to let Craft choose. Densities belong to each size separately. Omit them for one URL. Craft generates the URLs, dimensions and density descriptors.
 - Craft tracks the asset in native template caches. Invalidate cached markup when deploying preset or template changes.
@@ -243,7 +243,7 @@ Each source accepts `path`, `publicUrl`, `extends` and `uses`. Nested errors ide
 
 A project can use Weave directly or extend an optional base theme. Project templates own site-specific markup, queries and CSS. A base theme can supply reusable components and layout conventions. Stock entries, blocks, collections and items each use one classed `div`. A Matrix stream has no extra field wrapper. The built-in asset and link templates use their native media and link tags.
 
-A source is a directory with a private `templates/` subdirectory. A theme selects a source and its ordered dependencies for one rendering. With no configuration, place overrides in `themes/default/templates/`. The plugin supplies the final fallback in the `weave` source. Craft keeps its entry points in `templates/`.
+A source is a directory with a private `twig/` subdirectory. A theme selects a source and its ordered dependencies for one rendering. With no configuration, place overrides in `themes/default/twig/`. The plugin supplies the final fallback in the `weave` source. Craft keeps its entry points in `templates/`.
 
 For example, use this layout for a shared design and a forest site.
 
@@ -253,19 +253,19 @@ templates/
     forest.twig
 themes/
     default/
-        templates/layout/styles.twig
-        templates/blocks/block--hero.twig
+        twig/layout/styles.twig
+        twig/blocks/block--hero.twig
         frontend/css/main.css
     forest/
-        templates/layout/styles.twig
-        templates/fields/field--heading.twig
+        twig/layout/styles.twig
+        twig/fields/field--heading.twig
         frontend/css/main.css
 web/themes/
     default/css/
     forest/css/
 ```
 
-Register sources in `config/weave.php`. The optional `path` points to the source root, one level above `templates/`. This example assumes an installed news package.
+Register sources in `config/weave.php`. The optional `path` points to the source root, one level above `twig/`. This example assumes an installed news package.
 
 ```php
 return [
@@ -284,9 +284,9 @@ return [
 
 A source has at most one parent. For every candidate, Weave checks the child, its ancestors, direct libraries from each level in child-first declaration order, then the built-ins. The first occurrence of a duplicate wins. A library contributes only its own files. In the example, the order is `forest → default → news → weave`. A specialised parent hero outranks a generic child block.
 
-Use lowercase kebab-case handles. The name `weave` is reserved. Each configured source must have a distinct, existing templates directory. Missing dependencies, cycles and unknown theme selections fail explicitly. PHP collapses duplicate keys in a literal array before Weave sees it.
+Use lowercase kebab-case handles. The name `weave` is reserved. Each configured source must have a distinct, existing `twig/` directory. Missing dependencies, cycles and unknown theme selections fail explicitly. PHP collapses duplicate keys in a literal array before Weave sees it.
 
-`php craft weave/themes` prints lookup orders and lists other local source folders without enabling them. Discovery only runs in this command. To migrate older projects, replace `templateRoots` with named sources and explicit `uses` lists. Move renderers out of Craft's routed template directory. Keep source directories outside the web root.
+`php craft weave/themes` prints lookup orders and lists other local source folders without enabling them. Discovery only runs in this command. To migrate older projects, replace `templateRoots` with named sources and explicit `uses` lists. Rename each private source’s `templates/` to `twig/`. Keep Craft's routed `templates/` directory in place. Keep source directories outside the web root.
 
 ### Scope and composition
 
@@ -321,21 +321,21 @@ Weave loads only `.twig` templates. Store inline SVG markup in a Twig template l
 ### Publishing resources
 
 ```sh
-php craft weave/publish/templates base
-php craft weave/publish/templates forest
+php craft weave/publish/twig base
+php craft weave/publish/twig forest
 php craft weave/publish/frontend forest
 cd themes/forest/frontend
 npm install
 npm run dev
 ```
 
-Each command works independently. The target is `themes/<theme>/templates/` or `themes/<theme>/frontend/` under the Craft project root. Use a lowercase kebab-case handle other than `weave`. Registration is separate. Existing destination files or symlinks on the destination path stop publication before copying. The commands leave unrelated files, source registration and inheritance alone.
+Each command works independently. The target is `themes/<theme>/twig/` or `themes/<theme>/frontend/` under the Craft project root. Use a lowercase kebab-case handle other than `weave`. Registration is separate. Existing destination files or symlinks on the destination path stop publication before copying. The commands leave unrelated files, source registration and inheritance alone.
 
 The copies belong to the project. Remove local Twig files for which the parent should win. The frontend includes plain CSS, `package.json` and `vite.config.js`. Run `npm run build` in that frontend to produce the theme’s `dist/assets/` and `dist/.vite/manifest.json`. The project chooses how to serve those assets and how to integrate a development server. Weave never starts Node.
 
 ### Frontend assets
 
-The plugin keeps stock Twig under `themes/weave/templates/` and optional native CSS under `themes/weave/frontend/css/`. Rendering needs only the templates. Weave inserts no stylesheet tags and leaves public deployment to the project. The reserved `weave` source has no public URL.
+The plugin keeps stock Twig under `themes/weave/twig/` and optional native CSS under `themes/weave/frontend/css/`. Rendering needs only the templates. Weave inserts no stylesheet tags and leaves public deployment to the project. The reserved `weave` source has no public URL.
 
 A project can start with its own CSS, import selected files, or publish the entire stock CSS directory and link its `main.css` first. Preserve the relative paths for native imports. The example uses ordinary selectors and import order. `main.css` loads variables, native HTML defaults, page layout and then styles named after generated classes. Each theme owns its frontend entry point and any build tools.
 

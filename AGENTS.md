@@ -36,11 +36,11 @@ The browser’s DOM is an index into the source code. A developer inheriting an 
 
 ## Stock templates
 
-Keep the reserved source in `themes/weave/`. Its private `templates/` work independently of the optional `frontend/css/` example. Use plain selectors and import variables, base and layout before presentation families and variants. Keep `critical.css` separate and reuse the same source files. Projects decide what to publish and load.
+Keep the reserved source in `themes/weave/`. Its private Twig files in `twig/` work independently of the optional `frontend/css/` example. Use plain selectors and import variables, base and layout before presentation families and variants. Keep `critical.css` separate and reuse the same source files. Projects decide what to publish and load.
 
 Use a project theme directly over Weave by default. An optional base theme is an inherited source using `extends`. Keep layout semantics and reusable components in themes. Built-in structural wrappers are flat classed divs. Resolve field wrappers with `weave.template('fields/_base')` so a theme can replace them. The generic field template never prints the value, including for Users, Addresses and JSON. With dev hints it identifies the missing renderer. Preserve handle overrides for ambiguous classes. Never mask errors in chosen templates. Keep the unwrapped Matrix stream, strict explicit paths and empty item suppression. Exercise both direct and inherited use in the isolated Craft suite.
 
-The two `weave/publish` actions copy private resources to local, optionally unregistered themes. Keep publication independent of source registration, npm and deployment. Preserve no-overwrite checks and the installed ZIP coverage in `PublishTest`. The demo owns its copies after publishing.
+`weave/publish/twig` and `weave/publish/frontend` copy private resources to local, optionally unregistered themes. Keep publication independent of source registration, npm and deployment. Preserve no-overwrite checks and the installed ZIP coverage in `PublishTest`. The demo owns its copies after publishing.
 
 ## Responsive images
 
