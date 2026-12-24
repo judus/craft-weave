@@ -60,7 +60,7 @@ With those styles loaded in that order, the compact card gets the smaller gap. Y
 
 Weave supplies the presentation class and resolves Twig templates. The theme chooses how to organize, build and load its CSS. DevTools shows which rules actually apply.
 
-The demo’s Forest cover is a real example. Inspect `asset--image--cover-image` and open `assets/asset--image--cover-image.css` in Forest. It controls the crop. In Weave’s optional CSS, `assets/asset--image.css` sets the image display and `assets/asset.css` limits the width. Each file lives under its theme’s `frontend/css/`.
+For example, a theme can keep the crop for `asset--image--cover-image` in `assets/asset--image--cover-image.css` and put display rules for every image in `assets/asset--image.css`. See [responsive images](guides/responsive-images.md) for the Twig side.
 
 ## What’s worth sharing?
 
@@ -73,3 +73,5 @@ The team agrees on how to find a component. The developer still chooses the layo
 ## The test for a new idea
 
 > Given a rendered element in the browser, can a developer predict where to look for its template and styles from the CSS class alone, without prior knowledge of the project?
+
+[First page](getting-started.md) · [Documentation](index.md)

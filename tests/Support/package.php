@@ -9,7 +9,7 @@ if ($archive->open('weave.zip') !== true) {
 }
 $allowed = '~^(?:src/.*|themes/weave/twig/.+\.twig'
     . '|themes/weave/frontend/(?:css/.+\.css|package\.json|vite\.config\.js)'
-    . '|composer\.json|(?:README|CHANGELOG|LICENSE)\.md)$~D';
+    . '|docs/[a-z-]+\.md|composer\.json|(?:README|CHANGELOG|LICENSE)\.md)$~D';
 for ($i = 0; $i < $archive->numFiles; $i++) {
     $path = $archive->getNameIndex($i);
     if (!$path || (!str_ends_with($path, '/') && !preg_match($allowed, $path))) {

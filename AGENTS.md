@@ -1,10 +1,10 @@
 # Weave agent handoff
 
-This is the plugin repository. Its sibling `weave-demo` is a separate, optional proof of concept. Both are local Git repositories on main. Read the working trees before starting. The owner deferred release, public repositories and Store submission. The demo is outside the distribution. Keep technical handoff here. Do not add onboarding, marketing pages or a website for this phase.
+This is the plugin repository. Its sibling `weave-demo` is a separate, optional proof of concept. Both are local Git repositories on main. Read the working trees before starting. The owner deferred release, public repositories and Store submission. The demo is outside the distribution. Keep the compact technical reference in README.md and docs/. The long-form material for weave.maduser.net lives in website/ and links to that reference. Exclude website/ from the package. Keep process notes, Store copy and submission evidence in internal/, outside the distribution.
 
 ## Design principle — work backwards from the DOM
 
-The browser’s DOM is an index into the source code. A developer inheriting an unfamiliar site should be able to inspect a class and predict where to look for the markup and styles. Read [the provisional philosophy](docs/philosophy.md) before changing presentation identity, template resolution or stock markup.
+The browser’s DOM is an index into the source code. A developer inheriting an unfamiliar site should be able to inspect a class and predict where to look for the markup and styles. Read [the design philosophy](website/philosophy.md) before changing presentation identity, template resolution or stock markup.
 
 - Preserve the most specific requested identity through fallback and theme inheritance. For `block--person--compact`, the lookup starts with that stem, then `block--person`, then `block`. Even the generic template emits `block--person--compact`. Keep each family’s own resolution rules, including native variant fallback and handle-based field classes.
 - Use the generated class first on the element carrying the presentation. Append project classes after it. Themes use prefix selectors such as `[class^="field--"]`. Avoid generating a stack of ancestor classes. Keep deliberate wrapper-free output and empty suppression intact.
@@ -14,7 +14,7 @@ The browser’s DOM is an index into the source code. A developer inheriting an 
 
 ## Local verification
 
-- Run `composer install` and `composer check` on PHP 8.4 with the extensions and local MariaDB tools listed in README. The root lock is for tooling. The isolated Craft host uses PHPUnit 11 and a separate lock resolved for PHP 8.2. Keep its dependency graph compatible with 8.2 when refreshing it.
+- Run `composer install` and `composer check` on PHP 8.4 with the extensions and local MariaDB tools listed in [development](internal/development.md). The root lock is for tooling. The isolated Craft host uses PHPUnit 11 and a separate lock resolved for PHP 8.2. Keep its dependency graph compatible with 8.2 when refreshing it.
 - `composer check` covers manifests, shell syntax, coding standards, PHPStan, unit and Twig tests, isolated integration and lifecycle tests, and a second run of the two Craft suites from an installed ZIP. Count the second run separately. Each Craft run starts its own socket-only MariaDB instance and generates credentials. Never point the runner at a project database. The schema placeholder in project.yaml belongs to the disposable new installation and is filled once before install.
 - For a focused test run `composer test:host` then `bash tests/run-craft Integration --filter RenderingTest`. The suite boots an isolated console application per test with site Twig. Saved drafts and two locales are covered. Browser preview tokens and control panel interaction need separate acceptance checks.
 - `composer test:package` works without the sibling project or root dev dependencies. It exports the working tree with a temporary Git index and object directory, checks the ZIP contents, installs the ZIP through Composer and runs the same Craft suites. The lock supplies all dependencies except Weave. The temporary offline repository cannot provide advisory data. Run the online checks separately.
@@ -48,14 +48,14 @@ Keep preset selection explicit. `ImagePresets` reads trusted source-root `images
 
 ## Element views and collections
 
-- See `docs/rendering-plan.md` and the API tables in README. `ElementTypes` lazily combines Craft discovery, package events and project options. Inspect with `php craft weave/elements`. Keep native identity in the registry, structural roles in the renderer and specificity in `Presentation`.
+- See `internal/rendering-plan.md` and the [Twig reference](docs/rendering.md). `ElementTypes` lazily combines Craft discovery, package events and project options. Inspect with `php craft weave/elements`. Keep native identity in the registry, structural roles in the renderer and specificity in `Presentation`.
 - Use `weave.view` for one or many elements, including assets. Select the first in the caller. A missing native variant can fall through to the base template. `weave.block` and `weave.blocks` use the effective entry type.
 - `weave.items(rows, fieldOrName, variant, view: false)` resolves bespoke cards. Only entries with a real field can use the generic card. `true` or a variant string delegates to native rendering independently of the wrapper. Use `item` in stock templates so variable overrides keep working. Wrappers get nonempty markup. Keep ordered membership, mode, field instance and theme in cycle checks.
 - Regression targets include `CollectionsTest`, `ElementTypesTest`, `DiagnosticsTest` and `CacheTest`. Hints must add no text or whitespace. Suppress diagnostics inside Craft cache collection. Missing templates, deliberately empty output and errors in selected templates are separate cases.
 
 ## Distribution boundary
 
-Track remaining steps in [the submission checklist](docs/submission.md). Run `composer check:distribution` for the local gate, minimum and fresh package resolution, runtime audits of both locks and strict manifest validation. It stops on first failure. For independent evidence run `composer check:fresh`, `bash tests/run-package minimum`, `composer audit --locked --no-dev` and `composer validate --strict`. These depend on live package metadata. A timeout or failed audit is inconclusive. Keep Composer's advisory policy enabled.
+Track remaining steps in [the submission checklist](internal/submission.md). Run `composer check:distribution` for the local gate, minimum and fresh package resolution, runtime audits of both locks and strict manifest validation. It stops on first failure. For independent evidence run `composer check:fresh`, `bash tests/run-package minimum`, `composer audit --locked --no-dev` and `composer validate --strict`. These depend on live package metadata. A timeout or failed audit is inconclusive. Keep Composer's advisory policy enabled.
 
 The Craft floor is 5.12.8. Refresh the root, isolated host and demo locks together and audit each one. Resolve the host lock with PHP 8.2. The local fixture has its own manifest and license.
 

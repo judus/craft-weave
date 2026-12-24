@@ -20,7 +20,7 @@ See the [review and test evidence](release-review.md). Repeat verification after
 - [x] Add `LICENSE.md` and declare `proprietary` in Composer. Refresh both path package locks and verify the archive and published license notices.
 - [x] Set the Composer author to Julien Duseyau. Use the personal GitHub repository `judus/craft-weave` for the homepage, source, README and GitHub Issues. Keep the package name `maduser/craft-weave`.
 - [x] Keep the [original icon](../src/icon.svg) after reviewing it at 20–64 px and with the Craft license badge.
-- [ ] Prepare public documentation from the technical reference. Replace the local development notice and verify the install instructions against the published package.
+- [x] Prepare the public [README](../README.md), the [six-file reference](../docs/index.md) and the separate [website material](../website/index.md). Verify the local package, tutorial, examples and links.
 - [x] Prepare the [Store description, keywords and categories](plugin-store.md).
 - [ ] Create `CHANGELOG.md` last, before tagging the first release.
 
@@ -31,7 +31,7 @@ See the [review and test evidence](release-review.md). Repeat verification after
 - [ ] Register `maduser/craft-weave` on Packagist and verify automatic updates. This is a project choice and optional for the Store.
 - [ ] Set up the Craft Console organization and GitHub integration.
 - [ ] Register Weave in Craft Console and enter the agreed purchase and renewal prices.
-- [ ] Tag the first release. Verify the tagged package through Composer.
+- [ ] Tag the first release. Run the README installation commands against the published package in a clean Craft project and verify the first page.
 - [ ] Submit for approval.
 
 Check the [Craft 5 publishing guide](https://craftcms.com/docs/5.x/extend/plugin-store) before submission.

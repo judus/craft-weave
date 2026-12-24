@@ -1,6 +1,6 @@
 # Generalized rendering • implementation plan
 
-Keep one presentation identity from the requested Twig operation through lookup, CSS and recursion diagnostics. Follow [the design principle](philosophy.md). Do not add a runtime family override, a separate scaffold mode, cache storage or compatibility methods.
+Keep one presentation identity from the requested Twig operation through lookup, CSS and recursion diagnostics. Follow [the design principle](../website/philosophy.md). Do not add a runtime family override, a separate scaffold mode, cache storage or compatibility methods.
 
 1. **Discover element types.** Build the complete registry on first use, shared across scoped renderers. Merge native definitions, package registrations and project settings by property, then derive defaults. Validate names, callbacks and explicit sharing. Expose the same registry through `craft weave/elements`. Test conflicts, overrides, family contracts and lazy initialization.
 2. **Resolve presentations.** Route element views through family, optional identity and optional variant. Keep explicit paths strict. Keep the existing field lookup order and structural block and item identities. Use family templates for defaults. A missing renderer produces a dev-only diagnostic when hints are active. Test empty output, missing templates, exceptions and inheritance separately.

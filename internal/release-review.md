@@ -6,7 +6,7 @@ Scope covers the local plugin after the private Twig directory rename, the two r
 
 1. **Published field partials were ignored.** On a new project, changing the published `fields/_scalar.twig` had no effect on a plain text field. Twelve field templates extended explicit bundled files. They now resolve `_scalar`, `_choice`, `_choices` and `_titles` through the active renderer. `StockFieldsTest` covers all twelve lookups. The independent site also verified a child extending its published parent.
 2. **Twig silently changed identities.** Passing `true` selected the same variant as the string `'1'`. Twig could also turn an integer into a cache key variant. Public renderer methods now pass the original value to `PresentationName`, which enforces string or null before normalization. The documented PHP call contract remains string or null. `VariantTest` and `CacheTest` cover all six calls. The independent `view: true` collection option still selects native rendering.
-3. **The installation path and cache key were hard to discover.** The reference now explains installation, initial lookup order, source registration, shared field partials, fragment ownership and key scope. Public editorial work remains open.
+3. **The installation path and cache key were hard to discover.** The reference now explains installation, initial lookup order, source registration, shared field partials, fragment ownership and key scope.
 
 ## Architectural assessment
 
@@ -32,3 +32,11 @@ A disposable `craftcms/craft` starter used a private MariaDB socket and loopback
 The Journal channel had two editions, public headline and synopsis fields, and a separate editorial tab. A routed template using `weave.view(entry)` rendered escaped text without configuration. Publishing both resources and building the two Vite CSS entries succeeded. A second publish refused to overwrite local changes.
 
 The Night child extended Press. A named collection rendered both entries with the requested class. A native cache fragment reused its stamp on a warm request and changed after saving the entry. Private template URLs returned 404. Production output omitted development hints. In a headless browser, the editor changed a headline in Live Preview while an anonymous request retained the published headline. Neither response exposed the editorial note. The test project was disposable.
+
+## Public documentation
+
+The ZIP includes the README and six Markdown reference files. It excludes `internal/` and `website/`. The [documentation checks](development.md) run against both the working tree and the installed archive.
+
+During the documentation review a disposable Craft 5 web application with sample data rendered all four [worked examples](../website/index.md), including the compact person override, nested service cards, Craft pagination with project teasers, and the parent and child stylesheet links. Additional renders covered field ordering, page and teaser caches, theme scope, a gallery and responsive image sources. The third-party class names in the extension reference are illustrative. Verify public package resolution and GitHub links at publication.
+
+A clean Craft 5.12.8 project also passed both README commands with a temporary Composer package repository pointing at the local ZIP. The test supplied a version only in its disposable repository metadata. The installed plugin reported `default -> weave`, listed native element families, included the original tutorial before the website split and excluded `internal/`. No tag or public package was created.
