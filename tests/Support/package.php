@@ -9,7 +9,7 @@ if ($archive->open('weave.zip') !== true) {
 }
 $allowed = '~^(?:src/.*|themes/weave/twig/.+\.twig'
     . '|themes/weave/frontend/(?:css/.+\.css|package\.json|vite\.config\.js)'
-    . '|composer\.json|(?:README|CHANGELOG|LICENSE)\.md|LICENSE\.txt)$~D';
+    . '|composer\.json|(?:README|CHANGELOG|LICENSE)\.md)$~D';
 for ($i = 0; $i < $archive->numFiles; $i++) {
     $path = $archive->getNameIndex($i);
     if (!$path || (!str_ends_with($path, '/') && !preg_match($allowed, $path))) {
@@ -36,6 +36,14 @@ if (!$manifest) {
     throw new RuntimeException('Missing package manifest.');
 }
 $plugin = json_decode($manifest, true, flags: JSON_THROW_ON_ERROR);
+$license = $archive->getFromName('LICENSE.md');
+if (
+    ($plugin['license'] ?? null) !== 'proprietary' || !$license
+    || !str_starts_with($license, '# The Craft License')
+    || !str_contains($license, 'Copyright © ' . $plugin['extra']['developer'])
+) {
+    throw new RuntimeException('Missing or inconsistent Craft license in the distribution.');
+}
 $plugin['version'] = 'dev-main';
 $plugin['dist'] = [
     'type' => 'zip',

@@ -248,6 +248,7 @@ final class CacheTest extends CraftTestCase
     }
 
     #[TestWith(['weave.cacheKey(newEntry)', 'saved'])]
+    #[TestWith(['weave.cacheKey(page, 12)', 'variant must be a string or null'])]
     #[TestWith(['weave.cacheKey(page, "bad/path")', 'variant'])]
     #[TestWith(['weave.cacheKey(page, null, "  ")', 'scope'])]
     public function testInvalidCacheKeysFailBeforeLookup(string $call, string $message): void

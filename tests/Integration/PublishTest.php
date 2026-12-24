@@ -39,6 +39,9 @@ final class PublishTest extends TestCase
         self::assertDirectoryDoesNotExist("$theme/templates");
         self::assertDirectoryDoesNotExist("$theme/frontend");
         self::assertSame(0, $this->publish($app, 'frontend', 'new-site'));
+        foreach (['twig', 'frontend'] as $resource) {
+            self::assertFileEquals(dirname($stock, 2) . '/LICENSE.md', "$theme/$resource/WEAVE-LICENSE.md");
+        }
         $files = [
             'twig/blocks/block.twig',
             'frontend/package.json',

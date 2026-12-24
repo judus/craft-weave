@@ -16,6 +16,9 @@ use Twig\Markup;
 /**
  * Explicit Twig surface. Native Craft partials never pass through this renderer automatically.
  *
+ * Keep variants mixed at the Twig boundary. Weak callers otherwise convert true and 1
+ * into the same name before PresentationName can validate the original value.
+ *
  * @phpstan-import-type Data from Images
  */
 final class Renderer
@@ -59,8 +62,12 @@ final class Renderer
         return $this->images->prepare($asset, $preset, $this->order);
     }
 
-    /** A stable key for one saved subject. Craft owns the fragment and its dependencies. */
-    public function cacheKey(ElementInterface $element, ?string $variant = null, string $scope = 'view'): string
+    /**
+     * A stable key for one saved subject. Craft owns the fragment and its dependencies.
+     *
+     * @param string|null $variant
+     */
+    public function cacheKey(ElementInterface $element, mixed $variant = null, string $scope = 'view'): string
     {
         if ($element->id === null) {
             throw new InvalidArgumentException('Weave cache keys require a saved element.');
@@ -125,8 +132,11 @@ final class Renderer
         return $this->fields->fields($this, $element, $options);
     }
 
-    /** @param ElementInterface|iterable<ElementInterface>|null $elements */
-    public function view(ElementInterface|iterable|null $elements, ?string $variant = null): Markup
+    /**
+     * @param ElementInterface|iterable<ElementInterface>|null $elements
+     * @param string|null $variant
+     */
+    public function view(ElementInterface|iterable|null $elements, mixed $variant = null): Markup
     {
         $variant = PresentationName::variant($variant);
         return $this->stream(
@@ -143,13 +153,17 @@ final class Renderer
         return $this->templates->render($request, ['item' => $element, $type->variable => $element]);
     }
 
-    public function block(Entry $entry, ?string $variant = null): Markup
+    /** @param string|null $variant */
+    public function block(Entry $entry, mixed $variant = null): Markup
     {
         return $this->renderBlock($entry, PresentationName::variant($variant));
     }
 
-    /** @param Entry|iterable<Entry>|null $entries */
-    public function blocks(Entry|iterable|null $entries, ?string $variant = null): Markup
+    /**
+     * @param Entry|iterable<Entry>|null $entries
+     * @param string|null $variant
+     */
+    public function blocks(Entry|iterable|null $entries, mixed $variant = null): Markup
     {
         $variant = PresentationName::variant($variant);
         return $this->stream(
@@ -167,12 +181,13 @@ final class Renderer
 
     /**
      * @param ElementInterface|iterable<ElementInterface>|null $items
+     * @param string|null $variant
      * @param mixed $view Use mixed at the Twig boundary so PHP cannot coerce integers to booleans.
      */
     public function items(
         ElementInterface|iterable|null $items,
         FieldInterface|string $field,
-        ?string $variant = null,
+        mixed $variant = null,
         mixed $view = false
     ): Markup {
         $variant = PresentationName::variant($variant);
@@ -200,7 +215,8 @@ final class Renderer
         });
     }
 
-    public function item(ElementInterface $item, FieldInterface|string $field, ?string $variant = null): Markup
+    /** @param string|null $variant */
+    public function item(ElementInterface $item, FieldInterface|string $field, mixed $variant = null): Markup
     {
         return $this->renderItem(
             $item,

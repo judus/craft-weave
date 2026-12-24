@@ -1,8 +1,20 @@
 # Weave
 
-Convention-based rendering for Craft CMS 5.12.6+. Start with a content model, style the generated markup and override the smallest Twig template that needs a structural change.
+Convention-based rendering for Craft CMS 5.12.8+. Start with a content model, style the generated markup and override the smallest Twig template that needs a structural change.
 
-This is a local development version. No public release or distribution license has been selected.
+This is an unreleased development version. Weave ships as a single edition with all features under the [Craft License](LICENSE.md).
+
+## Install in a Craft project
+
+With the package available to Composer, run these commands from the Craft project root.
+
+```sh
+composer require maduser/craft-weave
+php craft plugin/install weave
+php craft weave/themes
+```
+
+A new installation reports `default -> weave`. You can render immediately. To override one file, create it under `themes/default/twig/`. Publishing a full copy is optional. Create private Twig directories before adding explicit sources to `config/weave.php`.
 
 ## First page
 
@@ -98,6 +110,8 @@ A native view and a bespoke item receive `item` and the configured native variab
 ```
 
 The base field wrapper suppresses empty output. Stock field types resolve `fields/_base.twig` through the active theme. A project or base theme can override that file once. Inside that override, use `{% extends weave.parentTemplate() %}` to reuse the next wrapper. For a different root tag, write the markup directly. When overriding a generic template use `weave.parentTemplate()` or an explicitly named lower layer to avoid inheriting yourself.
+
+The shared field partials also use the active source order. Override `fields/_scalar.twig` for email, number, plain text and range, `fields/_choice.twig` for single choices, `fields/_choices.twig` for multiple choices, or `fields/_titles.twig` for related titles. To change just one type, override its file under `fields/types/`.
 
 ### Collections and individual items
 
@@ -331,7 +345,7 @@ npm run dev
 
 Each command works independently. The target is `themes/<theme>/twig/` or `themes/<theme>/frontend/` under the Craft project root. Use a lowercase kebab-case handle other than `weave`. Registration is separate. Existing destination files or symlinks on the destination path stop publication before copying. The commands leave unrelated files, source registration and inheritance alone.
 
-The copies belong to the project. Remove local Twig files for which the parent should win. The frontend includes plain CSS, `package.json` and `vite.config.js`. Run `npm run build` in that frontend to produce the theme’s `dist/assets/` and `dist/.vite/manifest.json`. The project chooses how to serve those assets and how to integrate a development server. Weave never starts Node.
+The project maintains its copies. Each publish command includes the Craft License as `WEAVE-LICENSE.md` alongside the copied files. Remove local Twig files for which the parent should win. The frontend includes plain CSS, `package.json` and `vite.config.js`. Run `npm run build` in that frontend to produce the theme’s `dist/assets/` and `dist/.vite/manifest.json`. The project chooses how to serve those assets and how to integrate a development server. Weave never starts Node.
 
 ### Frontend assets
 
@@ -360,6 +374,18 @@ The forest override can append a bundle for the active theme.
 ```
 
 Include that file with `{% include weave.template('layout/styles') %}`. Omit the child template to inherit unchanged, or supply a standalone replacement. The default public base is `/themes/{handle}`. Root-relative URLs, HTTP(S) bases and Yii aliases are supported. From a routed Craft template use `weave.themeUrl('css/main.css')` or explicitly name a source with `weave.sourceUrl('css/main.css', 'default')`. Pass relative file paths. The project owns publishing, bundling and versioning. Weave never probes for a missing asset or silently switches bundles.
+
+## Native Craft caching
+
+Choose the fragment boundary in Twig. For a saved entry whose output depends only on the active theme, site, entry and variant, you can use the optional key helper.
+
+```twig
+{% cache globally using key weave.cacheKey(entry, 'teaser') %}
+    {{ weave.view(entry, 'teaser') }}
+{% endcache %}
+```
+
+The helper returns a string. Its optional third argument distinguishes uses such as `'sidebar'` and `'search'`. Use the same scoped renderer for both calls. A key does not track dependencies. Weave reports rendered elements and field owners to Craft. Keep queries inside the fragment so Craft can track changes to membership and ordering. A warm outer fragment skips all inner renders. Keep personalised output outside globally cached markup and clear template caches after deploying template changes.
 
 ## Debugging
 
@@ -394,4 +420,4 @@ Each Craft run starts a socket-only MariaDB server in a private temporary direct
 
 After `composer test:host`, use a PHPUnit filter to run a subset, for example `bash tests/run-craft Integration --filter RenderingTest`.
 
-Craft 5.12.6 currently requires Yii 2.0.55, which has known advisories. Keep this installation local. No project-wide security exceptions are configured.
+Run `composer check:distribution` before releasing. Keep Composer’s advisory blocking enabled for both new installations and dependency refreshes.

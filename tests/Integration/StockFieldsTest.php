@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Maduser\Craft\Weave\Tests\Integration;
 
+use Craft;
 use craft\base\Field;
 use craft\fields;
 use Maduser\Craft\Weave\FieldTypes;
@@ -21,6 +22,32 @@ final class StockFieldsTest extends CraftTestCase
             "{{ include(weave.template('fields/types/' ~ type)) }}",
             compact('field', 'value', 'type', 'attributes')
         ));
+    }
+
+    public function testSharedFieldPartialsFollowTheScopedTheme(): void
+    {
+        $groups = [
+            '_scalar' => ['email', 'number', 'plain-text', 'range'],
+            '_choice' => ['button-group', 'dropdown', 'radio-buttons'],
+            '_choices' => ['checkboxes', 'multi-select'],
+            '_titles' => ['categories', 'entries', 'tags'],
+        ];
+        foreach ($groups as $partial => $types) {
+            $path = Craft::getAlias("@root/themes/forest/twig/fields/$partial.twig");
+            self::assertFileDoesNotExist($path);
+            file_put_contents($path, "forest/$partial");
+            try {
+                foreach ($types as $type) {
+                    $html = $this->view->renderString(
+                        "{% set weave = weave.theme('forest') %}{{ include(weave.template('fields/types/' ~ type)) }}",
+                        ['type' => $type, 'attributes' => [], 'value' => 'Local override']
+                    );
+                    self::assertSame("forest/$partial", trim($html), $type);
+                }
+            } finally {
+                unlink($path);
+            }
+        }
     }
 
     public function testUnhandledValuesNeverGetConvertedToTextOrIterated(): void

@@ -50,15 +50,19 @@ final class PublishController extends Controller
                 "$source/vite.config.js",
                 ...FileHelper::findFiles("$source/css", ['only' => ['*.css']]),
             ];
+        $resources = ['WEAVE-LICENSE.md' => dirname(__DIR__, 3) . '/LICENSE.md'];
+        foreach ($files as $file) {
+            $resources[str_replace('\\', '/', substr($file, strlen($source) + 1))] = $file;
+        }
         $root = Craft::getAlias('@root');
         $target = "themes/$theme/$resource";
         // Check the entire set first. A conflict must leave even unrelated new paths untouched.
         $copies = [];
-        foreach ($files as $file) {
+        foreach ($resources as $path => $file) {
             if (!is_file($file) || !is_readable($file)) {
                 throw new Exception("Missing or unreadable stock file: $file.");
             }
-            $relative = $target . str_replace('\\', '/', substr($file, strlen($source)));
+            $relative = "$target/$path";
             $dir = $root;
             foreach (explode('/', dirname($relative)) as $part) {
                 $dir .= "/$part";

@@ -30,8 +30,13 @@ final readonly class PresentationName
         return new self($input, 'handle');
     }
 
-    public static function variant(?string $input): ?self
+    public static function variant(mixed $input): ?self
     {
+        if ($input !== null && !is_string($input)) {
+            throw new InvalidArgumentException(
+                'Weave variant must be a string or null, got ' . get_debug_type($input) . '.'
+            );
+        }
         return $input === null ? null : new self($input, 'variant');
     }
 }

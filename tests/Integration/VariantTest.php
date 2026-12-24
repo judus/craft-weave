@@ -57,6 +57,18 @@ final class VariantTest extends CraftTestCase
         }
     }
 
+    #[TestWith(['weave.view(input, true)'])]
+    #[TestWith(['weave.block(input, 12)'])]
+    #[TestWith(['weave.blocks(input, true)'])]
+    #[TestWith(['weave.item(input, field, 12)'])]
+    #[TestWith(['weave.items(input, field, true)'])]
+    public function testTwigCannotCoerceOtherTypesIntoVariantNames(string $call): void
+    {
+        $this->expectException(RuntimeError::class);
+        $this->expectExceptionMessage('variant must be a string or null');
+        $this->render($call, $this->entry('samplePage', 'home'), null);
+    }
+
     public function testIndividualItemRejectsTheSameVariant(): void
     {
         $this->assertRejected('weave.item(input, field, variant)', $this->entry('samplePage', 'home'));

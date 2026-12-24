@@ -1,6 +1,6 @@
 # Weave agent handoff
 
-This is the plugin repository. Its sibling `weave-demo` is a separate, optional proof of concept. Both are local Git repositories on main. Read the working trees before starting. The owner deferred licensing, price, release, public repositories and Store submission. The demo is outside the distribution. Keep technical handoff here. Do not add onboarding, marketing pages or a website for this phase.
+This is the plugin repository. Its sibling `weave-demo` is a separate, optional proof of concept. Both are local Git repositories on main. Read the working trees before starting. The owner deferred release, public repositories and Store submission. The demo is outside the distribution. Keep technical handoff here. Do not add onboarding, marketing pages or a website for this phase.
 
 ## Design principle — work backwards from the DOM
 
@@ -55,11 +55,11 @@ Keep preset selection explicit. `ImagePresets` reads trusted source-root `images
 
 ## Distribution boundary
 
-Run `composer check:distribution` for the local gate plus clean package resolution, runtime audit and strict manifest validation. It stops on first failure. For independent evidence run `composer check:fresh`, `bash tests/run-package minimum`, `composer audit --locked --no-dev` and `composer validate --strict`. These depend on live package metadata. A timeout or failed audit is inconclusive. Keep Composer's advisory policy enabled.
+Track remaining steps in [the submission checklist](docs/submission.md). Run `composer check:distribution` for the local gate, minimum and fresh package resolution, runtime audits of both locks and strict manifest validation. It stops on first failure. For independent evidence run `composer check:fresh`, `bash tests/run-package minimum`, `composer audit --locked --no-dev` and `composer validate --strict`. These depend on live package metadata. A timeout or failed audit is inconclusive. Keep Composer's advisory policy enabled.
 
-At this handoff the Craft floor is 5.12.6, the first patch addressing GHSA-vr5f-x4ch-vcpx in 5.12. The locked Yii dependency has outstanding advisories. Recheck upstream before distribution. When a compatible fix is available, resolve and audit root, isolated host and consumer locks, then repeat all checks. The local fixture's proprietary license belongs only to the fixture.
+The Craft floor is 5.12.8. Refresh the root, isolated host and demo locks together and audit each one. Resolve the host lock with PHP 8.2. The local fixture has its own manifest and license.
 
-The owner still needs to choose license and pricing. After that decision verify the license file, manifest, attribution, support and issue links, changelog and listing details against the actual repository. Verify a hosted CI run and the real distribution ZIP before tagging. The package has no hardcoded release version. Keep release and submission separate from verification.
+Use the standard Craft license for the entire package and a single edition with all features. Keep pricing in the submission checklist. Verify the license file, manifest, attribution, support and issue links, changelog and listing details against the actual repository. Verify a hosted CI run and the real distribution ZIP before tagging. The package has no hardcoded release version. Keep release and submission separate from verification.
 
 ## Native Craft template caches
 
