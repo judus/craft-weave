@@ -44,7 +44,13 @@ final class Plugin extends BasePlugin
         }
         $this->elementTypes = new ElementTypes($elements, $settings->elementTypes);
         $loader = new SourceLoader($this->sources);
-        $templates = new Templates($view, $loader, $elements, $settings->hints && App::devMode());
+        $templates = new Templates(
+            $view,
+            $loader,
+            $elements,
+            devHints: $settings->hints && App::devMode(),
+            publicHints: $settings->publicHints
+        );
         $fields = new FieldRenderer($templates, $settings->contentTab, $fieldTypes);
         $renderer = new Renderer(
             $templates,

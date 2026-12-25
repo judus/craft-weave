@@ -13,20 +13,29 @@ use PHPUnit\Framework\TestCase;
 
 final class DiagnosticsTest extends TestCase
 {
-    #[TestWith([true, true])]
-    #[TestWith([true, false])]
-    #[TestWith([false, true])]
-    public function testOnlyMissingPresentationsShowDiagnosticsInDevelopment(bool $dev, bool $hints): void
+    /** @param array<string, mixed> $settings */
+    private function siteView(bool $dev, array $settings): View
     {
         $_SERVER['CRAFT_DEV_MODE'] = $_ENV['CRAFT_DEV_MODE'] = $dev ? 'true' : 'false';
         putenv('CRAFT_DEV_MODE=' . $_SERVER['CRAFT_DEV_MODE']);
-        $app = Host::boot(config: '<?php return ' . var_export([
-            'hints' => $hints,
-            'fieldTypes' => [\craft\fields\PlainText::class => 'custom-type'],
-        ], true) . ';');
+        $view = Host::boot(config: '<?php return ' . var_export($settings, true) . ';')->getView();
         self::assertSame($dev, \craft\helpers\App::devMode());
-        $view = $app->getView();
         $view->setTemplateMode(View::TEMPLATE_MODE_SITE);
+        return $view;
+    }
+
+    #[TestWith([true, true, false])]
+    #[TestWith([true, false, false])]
+    #[TestWith([false, true, false])]
+    #[TestWith([false, true, true])]
+    #[TestWith([true, false, true])]
+    public function testMissingMarkersRequireDevelopmentHints(bool $dev, bool $hints, bool $publicHints): void
+    {
+        $view = $this->siteView($dev, [
+            'hints' => $hints,
+            'publicHints' => $publicHints,
+            'fieldTypes' => [\craft\fields\PlainText::class => 'custom-type'],
+        ]);
         $member = new User(['email' => 'private@example.test']);
         $page = Entry::find()->section('home')->status(null)->one();
         self::assertInstanceOf(Entry::class, $page);
@@ -53,12 +62,43 @@ final class DiagnosticsTest extends TestCase
         self::assertSame('1', $view->renderString($twig, $vars + ['stamp' => 2]));
     }
 
+    #[TestWith([false, true, false])]
+    #[TestWith([true, true, false])]
+    #[TestWith([false, false, true])]
+    #[TestWith([true, true, true])]
+    #[TestWith([false, false, false])]
+    public function testTemplateCommentsInFreshAndCachedMarkup(bool $dev, bool $hints, bool $publicHints): void
+    {
+        $view = $this->siteView($dev, compact('hints', 'publicHints'));
+        $page = Entry::find()->section('home')->status(null)->one();
+        self::assertInstanceOf(Entry::class, $page);
+        $page->setFieldValue('heading', 'A & B');
+        $page->setFieldValue('editorNote', 'Private note');
+        $code = '{{ weave.view(page) }}';
+        $html = $view->renderString($code, compact('page'));
+        self::assertStringContainsString('A &amp; B', $html);
+        self::assertStringNotContainsString('Private note', $html);
+        self::assertStringNotContainsString('editor-note', $html);
+        self::assertStringNotContainsString(\Craft::getAlias('@root'), $html);
+        if ($publicHints || ($dev && $hints)) {
+            self::assertSame(2, substr_count($html, '<!-- Weave | theme default'));
+            self::assertStringContainsString('[x] @weave/weave/entries/entry.twig', $html);
+            self::assertStringContainsString('[ ] @weave/default/fields/field--heading.twig', $html);
+            self::assertStringContainsString('[x] @weave/weave/fields/types/plain-text.twig', $html);
+        } else {
+            self::assertStringNotContainsString('<!-- Weave', $html);
+        }
+
+        $cached = '{% cache globally using key "trace" %}{{ stamp }}' . $code . '{% endcache %}';
+        $cold = $view->renderString($cached, ['page' => $page, 'stamp' => 'cold']);
+        self::assertSame($publicHints, str_contains($cold, '<!-- Weave'));
+        self::assertStringContainsString('A &amp; B', $cold);
+        self::assertSame($cold, $view->renderString($cached, ['page' => $page, 'stamp' => 'warm']));
+    }
+
     public function testNewFieldOverrideReplacesStockTemplateBetweenRenders(): void
     {
-        $_SERVER['CRAFT_DEV_MODE'] = $_ENV['CRAFT_DEV_MODE'] = 'true';
-        putenv('CRAFT_DEV_MODE=true');
-        $view = Host::boot(config: '<?php return ["hints" => true];')->getView();
-        $view->setTemplateMode(View::TEMPLATE_MODE_SITE);
+        $view = $this->siteView(true, ['hints' => true]);
         $page = Entry::find()->section('home')->status(null)->one();
         self::assertInstanceOf(Entry::class, $page);
         $page->setFieldValue('heading', 'A & B');

@@ -62,7 +62,7 @@ Project overrides belong in `themes/default/twig/`.
 - Responsive image presets
 - Theme inheritance and shared template sources
 - Native Craft template caching integration
-- Development template hints
+- Configurable template hints
 
 ## Documentation
 

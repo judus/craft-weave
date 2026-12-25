@@ -23,6 +23,7 @@ final class SettingsTest extends TestCase
     #[TestWith([0, 'bad key'])]
     #[TestWith(['hints', 1])]
     #[TestWith(['hints', 'false'])]
+    #[TestWith(['publicHints', 'true'])]
     #[TestWith(['contentTab', false])]
     #[TestWith(['defaultTheme', null])]
     #[TestWith(['fieldTypes', 'ckeditor'])]

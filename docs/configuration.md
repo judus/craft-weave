@@ -5,13 +5,23 @@ Optional project file `config/weave.php`.
 | Setting | Default | Type |
 | --- | --- | --- |
 | `contentTab` | `'Content'` | Exact field layout tab name |
-| `hints` | `false` | Boolean, requires Craft dev mode |
+| `hints` | `false` | Boolean. Development comments and missing-renderer markers in Craft dev mode |
+| `publicHints` | `false` | Boolean. Publish template comments in every environment, including cached HTML |
 | `defaultTheme` | `'default'` | Registered source handle |
 | `sources` | `[]` | Source definitions by handle |
 | `elementTypes` | `[]` | Element options by PHP class |
 | `fieldTypes` | `[]` | Field aliases by PHP class |
 
 Unknown keys and invalid types raise configuration errors. See [extensions](extensions.md) for type mappings.
+
+## Public template hints
+
+```php
+<?php
+return ['publicHints' => true];
+```
+
+Visitors can inspect theme names and logical template paths in the HTML source. This option works independently of `hints` and Craft dev mode. Clear cached HTML and regenerate static pages after changing it. See [diagnostics](templates.md).
 
 ## Sources
 

@@ -14,6 +14,8 @@ final class Settings extends Model
 
     public bool $hints = false;
 
+    public bool $publicHints = false;
+
     public string $defaultTheme = 'default';
 
     /** @var array<array-key, mixed> */
@@ -74,7 +76,7 @@ final class Settings extends Model
     {
         return [
             [['contentTab', 'defaultTheme'], 'required'],
-            [['hints', 'elementTypes'], 'safe'],
+            [['hints', 'publicHints', 'elementTypes'], 'safe'],
             ['sources', function (): void {
                 try {
                     $base = BaseYii::getAlias('@root');

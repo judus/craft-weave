@@ -20,7 +20,8 @@ final class Templates
         private readonly View $view,
         private readonly LoaderInterface $loader,
         private readonly Elements $elements,
-        private readonly bool $hints,
+        private readonly bool $devHints,
+        private readonly bool $publicHints = false,
         private readonly RenderStack $stack = new RenderStack()
     ) {
     }
@@ -103,7 +104,7 @@ final class Templates
         $variables['className'] = $presentation->className;
         $variables['attributes'] = ['class' => [$presentation->className]];
         $order = $request->renderer->order;
-        $hints = $this->hints && !$this->elements->getIsCollectingCacheInfo();
+        $diagnostics = $this->devHints && !$this->elements->getIsCollectingCacheInfo();
         try {
             $resolution = $this->resolve($order, $presentation->candidates);
         } catch (MissingTemplate $error) {
@@ -115,12 +116,12 @@ final class Templates
                     $error
                 );
             }
-            if (!$hints) {
+            if (!$diagnostics) {
                 return new Markup('', 'UTF-8');
             }
             $resolution = $this->resolve($order, ['diagnostics/missing']);
         }
-        if ($hints) {
+        if ($diagnostics) {
             $subject = $variables['field'] ?? $variables['item'] ?? null;
             $variables['diagnostic'] = $presentation->candidates[0] . '.twig (' . get_debug_type($subject) . ')';
         }
@@ -132,12 +133,13 @@ final class Templates
                 View::TEMPLATE_MODE_SITE
             )
         );
-        if ($hints) {
-            if (trim($html) === '') {
-                // HTML comments would turn an empty item into a visible card.
-                BaseYii::debug($resolution->hint(), __METHOD__);
-            } else {
+        // Public traces are part of the rendered page. Development diagnostics stay out of caches.
+        if ($diagnostics || $this->publicHints) {
+            if (trim($html) !== '') {
                 $html = $resolution->hint() . $html;
+            } elseif ($diagnostics) {
+                // A comment alone would turn an empty item into a visible card.
+                BaseYii::debug($resolution->hint(), __METHOD__);
             }
         }
         return new Markup($html, 'UTF-8');

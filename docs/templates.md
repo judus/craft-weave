@@ -65,8 +65,11 @@ A string collection identity sets `field` to `null`. Preserve the class on the r
 
 ## Diagnostics
 
-Enable `hints` in Craft dev mode. HTML comments list attempted paths in order. `[ ]` marks a miss and `[x]` the selected file. Empty output sends hints to the debug log. Craft cache dependency collection suppresses hints.
+HTML comments list attempted paths in order. `[ ]` marks a miss and `[x]` the selected file. Empty output never adds a comment.
 
-Missing native views and unsupported fields can show diagnostic markers. Missing required cards, explicit template misses, invalid configuration, Twig errors and circular renders raise exceptions.
+- `hints` requires Craft dev mode. It enables comments, debug logging for empty output and missing-renderer markers. Craft cache dependency collection suppresses these diagnostics.
+- [`publicHints`](configuration.md) enables comments only, including in production and cached fragments.
+
+Markers identify missing native views and unsupported fields. Missing required cards, explicit template misses, invalid configuration, Twig errors and circular renders raise exceptions.
 
 [Reference](index.md) · [Rendering](rendering.md)

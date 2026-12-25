@@ -23,6 +23,7 @@ final class SettingsTest extends TestCase
     #[TestWith(['defualtTheme', 'forest'])]
     #[TestWith(['templateRoots', []])]
     #[TestWith(['hints', 'false'])]
+    #[TestWith(['publicHints', 'true'])]
     #[TestWith(['contentTab', '   '])]
     #[TestWith(['defaultTheme', 'missing'])]
     #[TestWith(['sources', 'default'])]
