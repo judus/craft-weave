@@ -14,8 +14,6 @@ trap 'rm -rf -- "$scratch"' EXIT
     git add -- .
     git archive --format=zip --output="$scratch/weave.zip" "$(git write-tree)"
 )
-# Exercise the website examples against the installed plugin without distributing the website.
-ln -s "$PWD/website" "$scratch/website"
 mkdir -p "$scratch/tests/craft"
 cp -R tests/{Integration,Lifecycle,Support,run-craft} "$scratch/tests/"
 cp -R tests/craft/{composer.json,config,console.php,phpunit.xml,templates,themes} "$scratch/tests/craft/"

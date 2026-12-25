@@ -53,6 +53,30 @@ final class DiagnosticsTest extends TestCase
         self::assertSame('1', $view->renderString($twig, $vars + ['stamp' => 2]));
     }
 
+    public function testNewFieldOverrideReplacesStockTemplateBetweenRenders(): void
+    {
+        $_SERVER['CRAFT_DEV_MODE'] = $_ENV['CRAFT_DEV_MODE'] = 'true';
+        putenv('CRAFT_DEV_MODE=true');
+        $view = Host::boot(config: '<?php return ["hints" => true];')->getView();
+        $view->setTemplateMode(View::TEMPLATE_MODE_SITE);
+        $page = Entry::find()->section('home')->status(null)->one();
+        self::assertInstanceOf(Entry::class, $page);
+        $page->setFieldValue('heading', 'A & B');
+        $render = static fn() => $view->renderString('{{ weave.view(page) }}', ['page' => $page]);
+        self::assertStringContainsString('[x] @weave/weave/fields/types/plain-text.twig', $render());
+
+        $path = \Craft::getAlias('@root') . '/themes/default/twig/fields/field--heading.twig';
+        self::assertFileDoesNotExist($path);
+        try {
+            file_put_contents($path, '<h1{{ attr(attributes) }}>{{ value|e }}</h1>');
+            $html = $render();
+            self::assertStringContainsString('[x] @weave/default/fields/field--heading.twig', $html);
+            self::assertStringContainsString('<h1 class="field--heading">A &amp; B</h1>', $html);
+        } finally {
+            unlink($path);
+        }
+    }
+
     public function testStockViewsKeepWorkingWithAnOverriddenVariable(): void
     {
         $app = Host::boot(config: <<<'PHP'

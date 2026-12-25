@@ -5,3 +5,7 @@
 /.phpstan-cache/
 /tests/craft/vendor/
 node_modules/
+
+/AGENTS.md
+/internal/
+/website/
